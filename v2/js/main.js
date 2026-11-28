@@ -6,6 +6,7 @@
 //   #person/<id>[/<case>]  인물 재판 상세
 (() => {
   const S = { view: 'map', agency: 'all', query: '', selected: Model.ROOT_ID, caseId: '', detailOpen: false, intro: true, sheet: 'half', mobileMode: 'ego' };
+  document.body.dataset.view = S.view; // 처음부터 보기 이름을 붙여 둠 (app.css가 보기별로 씀: 관계도에선 '연결된 인물' 숨김 등)
   // mobileMode: 모바일 관계도 — 'ego'(목록형, 기본) / 'graph'
   const egoOn = () => S.view === 'map' && isMobile() && S.mobileMode === 'ego';
   // sheet: 모바일 상세 시트 높이 — 'half'(관계도가 위에 보임) / 'full'
@@ -319,16 +320,6 @@
       const p = Model.get(S.selected);
       DetailView.compare(p, p.records.find(r => r.id === S.caseId), S.agency);
     }
-  });
-
-  // 상세 '연결된 인물'에 마우스를 올리면 관계도에서 그 사람을 표시 (누르면 그 사람 중심으로 — 위 data-case-link)
-  $('#detail').addEventListener('mouseover', e => {
-    const c = e.target.closest('.person-chip[data-id]');
-    if (c && S.view === 'map') MapView.peek(c.dataset.id);
-  });
-  $('#detail').addEventListener('mouseout', e => {
-    const c = e.target.closest('.person-chip[data-id]');
-    if (c && !c.contains(e.relatedTarget)) MapView.peek(null);
   });
 
   // 특검 필터

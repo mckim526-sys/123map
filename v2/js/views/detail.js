@@ -202,7 +202,7 @@ const DetailView = (() => {
       ${section('혐의별 판단', `${record.charges.length}건 · 눌러서 펼치기`, 'charges')}
       <div class="stack">${chargeList(record)}</div>
       ${record.note ? `<p class="callout">${esc(record.note)}</p>` : ''}
-      ${people.length ? section('연결된 인물', `${people.length}명 · 누르면 그 사람 중심으로`, 'people') + expandableList(people, 7, '명', 'person-chips') : ''}
+      ${people.length ? `<div class="detail-people">${section('연결된 인물', `${people.length}명 · 누르면 그 사람 재판`, 'people') + expandableList(people, 7, '명', 'person-chips')}</div>` : ''}
       ${section('관련 보도', `MBC · ${news.length}건`, 'news')}
       ${news.length ? expandableList(news.map(newsCard), 5, '건', 'news-list') : '<p class="caption">연결할 보도를 확인하고 있습니다.</p>'}
       <div class="detail__fineprint">

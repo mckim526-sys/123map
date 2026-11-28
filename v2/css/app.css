@@ -1039,6 +1039,8 @@ body.has-detail .detail {
 body[data-view="night"] .toolbar, body[data-view="night"] .content-card__head { display: none; } /* 그날 밤엔 검색·필터가 필요 없음 */
 /* 그날 밤은 인물 기록과 무관 → 오른쪽 재판 상세를 숨기고, 그 자리는 '판결문으로 읽기'(.nm-read)가 씀 */
 body[data-view="night"] .detail, body[data-view="night"] .sheet-backdrop { display: none !important; }
+/* 관계도 보기에서는 '연결된 인물'이 관계도(사건 상자)와 겹치므로 숨김 — 재판 목록·타임라인에서 상세를 열 때만 보임 */
+body[data-view="map"] .detail-people, body[data-view="map"] .detail__nav [data-jump="people"] { display: none; }
 body[data-view="night"].has-detail .workspace { grid-template-columns: minmax(0, 1fr); }
 @media (max-width: 760px) { body[data-view="night"].has-detail main.container { padding-bottom: 0; } }
 .night-pane {
