@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>12·3 재판 지도 — 첫 화면 시험판</title>
+<!-- 시험 페이지: 피고인 사진 모자이크 첫 화면. 검색 제외, 대표 주소는 clock.html -->
+<meta name="robots" content="noindex">
+<link rel="canonical" href="https://mckim526-sys.github.io/123map/clock.html">
+<meta name="theme-color" content="#0c0c0d">
+<meta name="color-scheme" content="only light">
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.css">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="v2/css/tokens.css?v=20261123-1000">
+<link rel="stylesheet" href="home-test.css?v=20261130-0600">
+</head>
+<body class="mosaic-home">
+<header class="appbar"><div class="appbar__inner">
+  <a class="appbar__brand appbar__clock" href="#" data-home data-elapsed title="처음 화면" aria-label="MBC 12·3 재판 지도 · 처음 화면"><img class="brand-logo" src="assets/mbc-wordmark-white.png" alt="MBC" width="118" height="34"><small class="brand-time">&nbsp;</small></a>
+  <nav class="appbar__nav" aria-label="재판 지도 보기">
+    <a href="./home-test.html" data-home data-go="home" class="nav-home">처음</a><a href="#map" data-go="map">관계도</a><a href="#list" data-go="list">재판 목록</a><a href="#timeline" data-go="timeline">타임라인</a><a href="#night" data-go="night">그날 밤</a>
+  </nav>
+  <div class="appbar__tools" hidden><button type="button" data-app-btn="sourcesBtn" aria-label="출처·보도">출처<span class="long">·보도 ↗</span></button></div>
+</div></header>
+<!-- 재판 지도(v2)는 이 페이지 안에서 엽니다 (clock-app.js, clock.html과 같은 방식) -->
+<iframe class="app-frame" id="appFrame" title="12·3 재판 지도" hidden></iframe>
+<div class="app-loading" id="appLoading" role="status" hidden><span>재판 지도를 불러오는 중</span></div>
+<main class="wrap" id="arena">
+  <section class="hero" aria-labelledby="heroTitle">
+    <div class="hero__row" id="stage">
+      <h1 class="hero__title" id="heroTitle"><span>법정에 선</span> <span>피고인들</span></h1>
+      <a class="feat feat--yoon" data-feat="yoon" data-enter href="#person/yoon"></a>
+      <a class="feat feat--keon" data-feat="keon" data-enter href="#person/keon"></a>
+    </div>
+    <p class="hero__lead" id="heroLead"></p>
+    <dl class="hero__stats" id="stats"></dl>
+  </section>
+  <p class="since"><span class="since__label">12·3 비상계엄 이후</span><span class="since__time" id="elapsed" role="timer" aria-live="off"></span></p>
+  <section class="week" id="week" aria-label="이번 주 법정" hidden></section>
+  <!-- 시험판 전용: 가운데 문구 시안 비교 (주소 ?c=1~4 로도) -->
+  <div class="copy-switch" id="copySwitch" role="group" aria-label="가운데 문구 시안"></div>
+</main>
+<div class="backdrop mosaic" id="mosaic" aria-hidden="true"><div class="mosaic__plane" id="mosaicPlane"></div></div>
+<script src="reader-data.js?v=20261130-0501"></script>
+<script src="stale.js?v=20261130-0501"></script>
+<script src="home-test.js?v=20261130-0600"></script>
+<script src="elapsed-bar.js?v=20261129-2400" defer></script>
+<script src="clock-app.js?v=20261130-0600"></script>
+</body>
+</html>

@@ -71,12 +71,13 @@
   // (관계도 자체의 선 애니메이션은 이번 한 번 생략 → 원형으로 드러나는 동안 지도는 멈춰 있음)
   async function enterMap(href, row) {
     const id = decodeURIComponent(href.split('/')[1] || '');
-    const src = row.matches('.case-head') ? document.querySelector('.fig.on .fig-img') : null; // 다가오는 선고 줄은 사진 없이 원형으로만
+    // 떠오를 사진: 사건 줄은 고른 사람 사진, 그 밖에는 누른 것 안의 img[data-ghost](시험판 두 사람 카드). 없으면 원형으로만
+    const src = row.matches('.case-head') ? document.querySelector('.fig.on .fig-img') : row.querySelector('img[data-ghost]');
     const wrap = document.querySelector('.wrap');
     let ghost = null, gr = null;
     if (src) {
       // 사진 카드가 화면에 보이면 그 자리에서, 목록을 내려 봐서 안 보이면 누른 사건 줄 왼쪽에서 작은 사진으로 떠오름
-      gr = src.closest('.fig-photo').getBoundingClientRect();
+      gr = (src.closest('.fig-photo') || src).getBoundingClientRect();
       if (gr.bottom < 56 + gr.height / 2 || gr.top > innerHeight - gr.height / 2) {
         const q = row.getBoundingClientRect(), z = 64;
         gr = { left: q.left + 12, top: q.top + (q.height - z) / 2, width: z, height: z };
