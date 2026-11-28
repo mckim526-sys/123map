@@ -1,6 +1,6 @@
 // 시험 페이지(home-test.html): 피고인 사진 벽(3D) 위에 가운데 문구(시안 4가지) · 두 사람 · 숫자 · 이번 주 법정 · 흐른 시간.
 // 숫자와 일정은 모두 reader-data.js에서 계산합니다. 재판 지도(v2)는 clock-app.js가 같은 페이지 안에서 엽니다.
-//  · 누를 수 있는 것은 두 사람 카드뿐(사진 벽은 배경, 이번 주 법정은 일정 안내). 카드를 누르면 관계도로 (카드 사진이 그 사람 원으로 날아감)
+//  · 사진 벽은 배경(누를 수 없음). 두 사람 카드 · 이번 주 법정 줄(a[data-enter])을 누르면 관계도로 (카드는 사진이 그 사람 원으로 날아감)
 (function () {
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
   const $ = s => document.querySelector(s);
@@ -84,7 +84,7 @@
         ? `<em><strong>다음 선고 ${md(next.d)}</strong> ${esc(rec.label)} ${stageName(next.i)}</em>` : `<em>사건 ${p.records.length}건</em>`}</span>`;
   });
 
-  // ── 이번 주 법정 ── 앞으로 7일 안의 선고(없으면 가장 가까운 3건), 최대 3줄. 안내만 함(누르지 않음)
+  // ── 이번 주 법정 ── 앞으로 7일 안의 선고(없으면 가장 가까운 3건), 최대 3줄. 누르면 그 재판 관계도로 (사진 벽과는 연결하지 않음)
   const near = upcoming.filter(g => g.d <= WEEK_END), rows = (near.length ? near : upcoming).slice(0, 3);
   const WD = '일월화수목금토';
   const dday = d => { const n = Math.round((Date.parse(d.replace(/\./g, '-')) - Date.parse(TODAY.replace(/\./g, '-'))) / 86400e3); return n === 0 ? '오늘' : n === 1 ? '내일' : `D-${n}`; };
@@ -94,10 +94,10 @@
       <ol>${rows.map(g => {
         const lead = g.people.find(v => v.p.id === 'yoon') || g.people.find(v => v.p.id === 'keon') || g.people[0], n = g.people.length - 1;
         const [y, m, dd] = g.d.split('.'), wd = WD[new Date(Date.UTC(+y, +m - 1, +dd)).getUTCDay()];
-        return `<li class="week__row">
+        return `<li><a class="week__row" data-enter href="${href(lead.p, lead.r)}">
           <span class="week__date"><b>${m}.${dd}</b><small>${wd}</small></span>
           <span class="week__what"><b>${esc(lead.p.name)}${n ? ` 외 ${n}명` : ''}</b><small>${esc(g.r.label)} · ${stageName(g.i)}${g.time ? ` ${esc(g.time)}` : ''}</small></span>
-          <span class="week__dday">${dday(g.d)}</span></li>`;
+          <span class="week__dday">${dday(g.d)}</span></a></li>`;
       }).join('')}</ol>`;
     box.hidden = false;
   }
