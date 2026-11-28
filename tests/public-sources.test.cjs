@@ -44,3 +44,22 @@ test('court fields do not name judges', () => {
     }
   }
 });
+
+// 출처·보도 목록(catalogSources) 제목 앞 날짜는 같은 기사의 재판 기록 날짜(MBC 원문 게시일)와 같아야 함
+test('source list dates match the record article dates', () => {
+  const byUrl = new Map();
+  for (const person of data.data.persons) for (const record of person.records) for (const n of record.news || []) byUrl.set(n.url, n.date);
+  for (const [title, url] of data.data.catalogSources) {
+    const m = String(title).match(/^(\d{4}-\d{2}-\d{2})/);
+    if (m && byUrl.has(url)) assert.equal(m[1], byUrl.get(url), `출처·보도 날짜가 기록과 다름: ${title.slice(0, 40)}`);
+  }
+});
+
+// 변경 기록(화면 '최근 업데이트'에 쓰임) 날짜는 오늘(한국 시간)보다 늦을 수 없음
+test('changelog dates are not in the future (KST)', () => {
+  const log = {};
+  vm.runInNewContext(fs.readFileSync(path.join(__dirname, '..', 'changelog.js'), 'utf8') + ';this.c=SITE_CHANGES;',
+    Object.assign(log, { document: { getElementById: () => null }, persons: [] }));
+  const today = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Seoul' }).format(new Date());
+  for (const [date, text] of log.c) assert.ok(date <= today, `변경 기록 날짜가 오늘(${today})보다 늦음: ${date} ${text.slice(0, 30)}`);
+});
