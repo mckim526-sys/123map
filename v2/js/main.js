@@ -11,6 +11,8 @@
   const egoOn = () => S.view === 'map' && isMobile() && S.mobileMode === 'ego';
   // sheet: 모바일 상세 시트 높이 — 'half'(관계도가 위에 보임) / 'full'
   let graphSize = '';
+  let searchTarget = null;
+  const searchInput = $('#searchInput');
 
   // ── 필터 칩 생성 ──
   $('#agencyFilter').innerHTML = ['all', ...Model.agencies]
@@ -21,32 +23,43 @@
   function render() {
     const home = S.agency === 'all' && !S.detailOpen && !S.query;
     const ego = egoOn();
+    const search = Model.search(S.agency, S.query);
+    const mapResults = S.view === 'map' && !ego && search.query && !S.detailOpen;
+    const showGraph = S.view === 'map' && !ego && !mapResults;
     document.body.classList.toggle('is-ego', ego);
-    $('#mapPane').hidden = S.view !== 'map' || ego;
+    $('#mapPane').hidden = !showGraph;
     $('#egoPane').hidden = !ego;
+    $('#listPane').hidden = S.view !== 'list' && !mapResults;
     // 관계도 높이를 바꾸는 범례·아래 영역 표시를 먼저 정함 → 그린 뒤 크기가 바뀌어 한 번 더 그리는 일이 없게
     $('#mapLegend').hidden = S.intro && home; // 오프닝에는 같은 재판 선이 없음
     // 모바일 오프닝은 범례가 숨겨지고 안내문도 모바일에서 숨겨 빈 띠가 남으므로 아래 영역 전체를 숨김
-    $('#mapFoot').hidden = S.view !== 'map' || ego || (S.intro && home && isMobile());
+    $('#mapFoot').hidden = !showGraph || (S.intro && home && isMobile());
     // '○○ 중심' 줄도 관계도 높이에 영향 · 좌우 가지형(넓은 화면)은 가운데 인물 아래에 선택 해제가 있어 줄을 두지 않음
     $('#mapFocus').hidden = !(S.detailOpen && S.view === 'map' && !ego && !MapView.wantsBranch());
     // 이번에 그릴 때의 관계도 크기를 기록 → 같은 크기로 크기 감시가 또 그리지 않게
     const gEl = $('#graph'); // 모바일 확대·축소(transform)와 무관한 실제 크기
     graphSize = gEl.offsetWidth + 'x' + gEl.offsetHeight;
     if (home) S.selected = Model.ROOT_ID;
-    const list = Model.filterPeople(S.agency, S.query);
+    const list = search.people;
     $('#resultCount').textContent = `${list.length}명`; // 타임라인이면 아래에서 일정 건수로 바꿈
-    if (ego) EgoView.render(S, list); else if (S.intro && home) MapView.renderIntro(); else MapView.render(S, list);
+    if (ego) EgoView.render(S, list, search);
+    else if (showGraph) {
+      if (S.intro && home) MapView.renderIntro();
+      else MapView.render(S, S.detailOpen && search.query ? Model.filterPeople(S.agency, '') : list);
+    }
     const sel = S.detailOpen ? { id: S.selected, caseId: S.caseId } : null;
-    ListView.render(list, S.agency, sel);
-    TimelineView.render(list, S.agency, sel);
+    ListView.render(list, S.agency, sel, search);
+    TimelineView.render(list, S.agency, sel, search);
     if (S.view === 'timeline') $('#resultCount').textContent = `${TimelineView.count()}건`;
     NightView.render();
     if (S.view === 'night') $('#resultCount').textContent = `장소 ${NightView.count()}곳`;
     // 관계도: 실제로 그려진 인원 (좌우 가지형은 여러 사건에 걸친 사람이 상자마다 나오므로 한 번만 셈)
-    if (S.view === 'map' && !ego) $('#resultCount').textContent = `${new Set($$('#nodeLayer .node').map(n => n.dataset.id || n.dataset.intro)).size}명`;
+    if (showGraph) $('#resultCount').textContent = `${new Set($$('#nodeLayer .node').map(n => n.dataset.id || n.dataset.intro)).size}명`;
+    if (mapResults || (S.view === 'list' && search.query)) {
+      $('#mapContext').textContent = `‘${search.query}’ 검색 결과`;
+    }
     // 목록·타임라인에서는 관계도 안내 대신 보기별 설명을 표시
-    if (S.view === 'list') $('#mapContext').textContent = '인물마다 대표 사건의 최근 판단과 진행 단계를 보여 줍니다 · 누르면 재판 상세가 열립니다';
+    if (S.view === 'list' && !search.query) $('#mapContext').textContent = '인물마다 대표 사건의 최근 판단과 진행 단계를 보여 줍니다 · 누르면 재판 상세가 열립니다';
     if (S.view === 'timeline') $('#mapContext').textContent = '선고·확정·결심·예정 일정을 달력으로 · 날짜를 누르면 그날 일정을 모아 봅니다 · 함께 선고된 피고인은 한 항목';
     if (S.view === 'night') $('#mapContext').textContent = '2024년 12월 3일 밤, 어디서 무슨 일이 있었나 · 장소를 누르면 그곳의 일과 이어지는 재판을 봅니다';
     $('#viewTitle').textContent = { map: '인물·사건 연결 지도', list: '재판 목록', timeline: '재판 타임라인', night: '그날 밤, 장소별로' }[S.view];
@@ -79,6 +92,14 @@
     S.agency = agency;
     setAgencyChips();
     leaveIntro();
+    if (S.query && S.detailOpen) {
+      const person = Model.get(S.selected);
+      const search = Model.search(agency, S.query);
+      if (!search.recordsFor(person).some(record => record.id === S.caseId)) {
+        S.selected = Model.agencyRoot(agency);
+        return closeDetail(false);
+      }
+    }
     if (S.detailOpen) {
       const p = Model.get(S.selected);
       // 지금 보던 사건이 그 특검 사건이면 그대로, 아니면 그 특검의 첫 사건
@@ -135,13 +156,15 @@
     if (start && S.view !== 'map') setView('map');
     if (start) history.replaceState(null, '', '#map'); // 알 수 없는 주소는 전체 관계도
     if (start) {
-      S.agency = 'all'; S.query = ''; $('#searchInput').value = '';
+      S.agency = 'all'; S.query = ''; searchInput.value = ''; searchTarget = null;
       $$('[data-agency]').forEach(v => v.classList.toggle('is-active', v.dataset.agency === 'all'));
     }
     S.intro = false; // 두 인물 오프닝은 clock.html이 맡음
+    const returnToSearch = S.detailOpen && S.query && searchTarget;
     hideDetail();
     render();
     MapView.centerOnMobile(S.agency);
+    if (returnToSearch) restoreSearchFocus();
   }
 
   // ── 상세 열기/닫기 ──
@@ -163,11 +186,27 @@
     MapView.centerOnMobile(S.agency);
   }
 
-  function open(id, cid) {
-    $('#searchInput').value = ''; S.query = '';
+  function open(id, cid, keyboard = false) {
     const p = Model.get(id);
     history.pushState(null, '', `#person/${p.id}${cid ? '/' + cid : ''}`);
     select(p.id, cid);
+    if (keyboard) {
+      const title = $('#detail .case-card__title');
+      if (title) {
+        title.tabIndex = -1;
+        title.focus({ preventScroll: true });
+      }
+    }
+  }
+
+  function searchControls() {
+    return $$('[data-search-result]').filter(button => button.getClientRects().length);
+  }
+
+  function restoreSearchFocus() {
+    const button = searchTarget && searchControls().find(control =>
+      control.dataset.id === searchTarget.id && control.dataset.caseLink === searchTarget.caseId);
+    (button || searchInput).focus();
   }
 
   function hideDetail() {
@@ -247,12 +286,13 @@
   })()
 
   // 상세를 닫으면 지금 보기의 주소(#map · #list · #timeline · #night)로
-  function closeDetail() {
+  function closeDetail(restoreFocus = true) {
     hideDetail();
     history.replaceState(null, '', '#' + S.view);
     S.intro = false;
     render();
     MapView.centerOnMobile(S.agency);
+    if (restoreFocus && S.query && searchTarget) restoreSearchFocus();
   }
 
   // 사건 강조만 해제: 관계도 선은 모두 평소대로, 뱃지·사건 탭의 검정 표시도 끔 (상세 내용은 그대로)
@@ -283,7 +323,6 @@
     const egoTo = t.closest('[data-ego]');
     if (egoTo) {
       // 상세가 열려 있으면 상세도 따라감(왼쪽이 바뀌면 오른쪽이 따라감), 아니면 중심만 옮김
-      if (S.query) { S.query = ''; $('#searchInput').value = ''; }
       EgoView.go(egoTo.dataset.ego);
       return S.detailOpen ? open(egoTo.dataset.ego) : render();
     }
@@ -297,7 +336,9 @@
     if (caseLink) {
       // 그날 밤 화면엔 사건 기록 패널이 없음 → 관계도에서 재판 상세를 엶 (주소를 #map으로 한 번 거쳐 바깥 머리글 탭도 관계도로)
       if (S.view === 'night') { setView('map'); history.replaceState(null, '', '#map'); }
-      return open(caseLink.dataset.id, caseLink.dataset.caseLink);
+      const fromSearch = S.query && caseLink.hasAttribute('data-search-result');
+      if (fromSearch) searchTarget = { id: caseLink.dataset.id, caseId: caseLink.dataset.caseLink };
+      return open(caseLink.dataset.id, caseLink.dataset.caseLink, fromSearch && e.detail === 0);
     }
     const person = t.closest('[data-id]');
     // 두 번 누르면 취소: 관계도에서 지금 선택한 인물을 다시 누르면 선택 해제(상세 닫힘)
@@ -319,15 +360,38 @@
 
   // 검색 (입력 지연 120ms)
   let typing;
-  $('#searchInput').addEventListener('input', e => {
+  function updateSearch() {
     clearTimeout(typing);
-    typing = setTimeout(() => {
-      S.query = e.target.value.trim();
-      if (S.query) leaveIntro();
-      // 검색은 왼쪽 조건 → 선택한 인물이 결과에 없으면 상세를 닫고 검색 결과를 보여 줌 (특검 필터와 같은 규칙)
-      if (S.detailOpen && S.query && !Model.filterPeople(S.agency, S.query).some(p => p.id === S.selected)) return closeDetail();
-      render();
-    }, 120);
+    const query = searchInput.value.trim();
+    if (query === S.query) return;
+    S.query = query;
+    searchTarget = null;
+    if (query) leaveIntro();
+    if (S.detailOpen && query) {
+      const search = Model.search(S.agency, query);
+      const person = Model.get(S.selected);
+      if ((S.view === 'map' && !egoOn()) || !search.recordsFor(person).some(record => record.id === S.caseId)) {
+        return closeDetail(false);
+      }
+    }
+    render();
+  }
+
+  function scheduleSearch(event) {
+    clearTimeout(typing);
+    if (!event.isComposing) typing = setTimeout(updateSearch, 120);
+  }
+  searchInput.addEventListener('input', scheduleSearch);
+  searchInput.addEventListener('compositionend', scheduleSearch);
+  searchInput.addEventListener('keydown', event => {
+    if (event.isComposing || event.keyCode === 229 || !['ArrowDown', 'Enter'].includes(event.key)) return;
+    updateSearch();
+    if (!S.query) return;
+    const first = searchControls()[0];
+    if (!first) return;
+    event.preventDefault();
+    first.focus();
+    if (event.key === 'Enter') first.click();
   });
 
   // 보기 전환 (페이지는 스크롤하지 않으므로 각 영역의 스크롤만 처음으로)
@@ -335,13 +399,13 @@
   function setView(view) {
     S.view = VIEWS.includes(view) ? view : 'map';
     document.body.dataset.view = S.view; // 그날 밤은 특검 필터·카드 머리 없이 지도를 크게 (app.css)
-    $$('[data-view]').forEach(v => { const on = v.dataset.view === S.view; v.classList.toggle('is-active', on); v.setAttribute('aria-pressed', on); });
+    $$('button[data-view]').forEach(v => { const on = v.dataset.view === S.view; v.classList.toggle('is-active', on); v.setAttribute('aria-pressed', on); });
     $('#mapPane').hidden = S.view !== 'map' || egoOn();
     $('#listPane').hidden = S.view !== 'list';
     $('#timelinePane').hidden = S.view !== 'timeline';
     $('#nightPane').hidden = S.view !== 'night';
   }
-  $$('[data-view]').forEach(b => b.addEventListener('click', () => {
+  $$('button[data-view]').forEach(b => b.addEventListener('click', () => {
     setView(b.dataset.view);
     if (S.view !== 'map') S.intro = false;
     if (!personRoute(location.hash)) history.replaceState(null, '', '#' + S.view);
@@ -352,6 +416,7 @@
   }));
 
   document.addEventListener('keydown', e => {
+    if (e.isComposing || e.keyCode === 229) return;
     if (e.key === 'Escape' && S.detailOpen && !document.querySelector('dialog[open]')) closeDetail();
     if ((e.key === 'Enter' || e.key === ' ') && e.target.dataset?.edge !== undefined) {
       e.preventDefault(); openLink(e.target.dataset.from, e.target.dataset.to);

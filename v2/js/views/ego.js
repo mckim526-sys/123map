@@ -114,49 +114,57 @@ const EgoView = (() => {
   }
 
   // ── 검색 결과 (인물 중심 탭) ──
-  function searchView(list) {
-    if (!list.length) return '<p class="empty">검색 결과가 없습니다.</p>';
-    return `<p class="ego-hint">검색 결과 ${list.length}명 · 누르면 그 사람 중심으로 봅니다</p>
-      <section class="ego-card">${tiles('__search', list.map(p => ({ p })), '')}</section>`;
+  function caseRow(S, p, r, { searching = false, personMatch } = {}) {
+    const on = S.detailOpen && S.selected === p.id && S.caseId === r.id;
+    const caseLabel = r.label || r.title;
+    const showCase = personMatch === false;
+    const label = showCase ? caseLabel : p.name;
+    const caption = showCase ? `${p.name} · ${r.agency}` : p.role;
+    const v = latest(r);
+    const result = personMatch ? esc(caseLabel) : `${steps(r)}<span>${esc(v || '선고 전')}</span>`;
+    return `<button class="ego-row${on ? ' is-selected' : ''}" data-id="${esc(p.id)}" data-case-link="${esc(r.id)}"${searching ? ' data-search-result' : ''}${on ? ' aria-current="true"' : ''}>
+      ${avatar(p, 'ava--md')}<span class="ego-row__who"><b>${esc(label)}</b><span class="caption">${esc(caption)}</span></span>
+      <span class="ego-row__v${v || personMatch ? '' : ' is-pending'}">${result}</span></button>`;
+  }
+  function searchView(S, search) {
+    if (!search.entries.length) return '<p class="empty">검색 결과가 없습니다.</p>';
+    const rows = search.entries.map(({ person, personMatch, records }) => {
+      const matches = personMatch ? [records.find(r => r.family === 'main') || records[0]] : records;
+      return matches.map(r => caseRow(S, person, r, { searching: true, personMatch })).join('');
+    }).join('');
+    return `<section class="ego-card">${rows}</section>`;
   }
 
   // ── 사건 중심 ──
-  function caseGroups(list) {
-    const inList = new Set(list.map(p => p.id));
+  const caseKey = r => r.agency + ':' + (r.family || r.id);
+  function caseGroups(list, agencies, search) {
+    const keys = new Set(list.flatMap(p => (search ? search.recordsFor(p) : p.records)
+      .filter(r => agencies.includes(r.agency)).map(caseKey)));
     const map = new Map();
     Model.people.forEach(p => p.records.forEach(r => {
-      const key = r.agency + ':' + (r.family || r.id); // 같은 재판 = 같은 family 또는 같은 기록 id(명단 공유)
+      const key = caseKey(r); // 같은 재판 = 같은 family 또는 같은 기록 id(명단 공유)
+      if (!keys.has(key)) return;
       if (!map.has(key)) map.set(key, { key, agency: r.agency, label: shortLabel(r.label), rows: new Map() });
       map.get(key).rows.set(p.id, { p, r });
     }));
-    return [...map.values()]
-      .map(g => ({ ...g, rows: [...g.rows.values()] }))
-      .filter(g => g.rows.some(v => inList.has(v.p.id)));
+    return [...map.values()].map(g => ({ ...g, rows: [...g.rows.values()] }));
   }
-  function caseView(S, list) {
-    const groups = caseGroups(list);
+  function caseView(S, groups, agencies, searching) {
     if (!groups.length) return '<p class="empty">검색 결과가 없습니다.</p>';
-    const agencies = Model.agencies.filter(a => S.agency === 'all' || a === S.agency);
     return `<p class="ego-hint">사건 ${groups.length}건 · 사건을 펼치면 피고인과 각자의 최근 판단이 보입니다</p>` + agencies.map(a => {
       const gs = groups.filter(g => g.agency === a).sort((x, y) => y.rows.length - x.rows.length || x.label.localeCompare(y.label, 'ko'));
       if (!gs.length) return '';
       return `<h3 class="ego-agency">${esc(a)} <span>${gs.length}건</span></h3>` + gs.map(g => {
         const stack = g.rows.slice(0, 4).map(v => avatar(v.p, 'ava--sm')).join('');
-        const rows = g.rows.map(({ p, r }) => {
-          const v = latest(r);
-          const on = S.detailOpen && S.selected === p.id && S.caseId === r.id;
-          return `<button class="ego-row${on ? ' is-selected' : ''}" data-id="${esc(p.id)}" data-case-link="${esc(r.id)}">
-            ${avatar(p, 'ava--md')}<span class="ego-row__who"><b>${esc(p.name)}</b><span class="caption">${esc(p.role)}</span></span>
-            <span class="ego-row__v${v ? '' : ' is-pending'}">${steps(r)}<span>${esc(v || '선고 전')}</span></span></button>`;
-        }).join('');
+        const rows = g.rows.map(({ p, r }) => caseRow(S, p, r, { searching })).join('');
         return `<details class="ego-case" data-case-key="${esc(g.key)}"${openCases.has(g.key) ? ' open' : ''}>
-          <summary><span class="ego-case__stack">${stack}</span><span class="ego-case__txt"><b>${esc(g.label)}</b><span class="caption">${g.rows.length === 1 ? '단독' : `${g.rows.length}명`}</span></span><i aria-hidden="true">›</i></summary>
+          <summary${searching ? ' data-search-result' : ''}><span class="ego-case__stack">${stack}</span><span class="ego-case__txt"><b>${esc(g.label)}</b><span class="caption">${g.rows.length === 1 ? '단독' : `${g.rows.length}명`}</span></span><i aria-hidden="true">›</i></summary>
           <div class="ego-case__rows">${rows}</div></details>`;
       }).join('');
     }).join('');
   }
 
-  function render(S, list) {
+  function render(S, list, search = null) {
     // 중심 인물 맞추기: 특검이 바뀌어 중심 인물이 그 특검에 없으면 그 특검의 대표 인물로
     if (!trail.length) trail = [Model.agencyRoot(S.agency)];
     if (S.agency !== lastAgency) {
@@ -166,18 +174,31 @@ const EgoView = (() => {
     // 목록·타임라인 등에서 인물을 고르면 그 사람이 중심
     if (S.detailOpen && cur() !== S.selected) go(S.selected);
 
+    const focusTab = document.activeElement?.hasAttribute('data-ego-tab');
     const seg = `<div class="ego-seg segmented" role="tablist" aria-label="관계 보기 방식">
-      <button role="tab" data-ego-tab="person" class="${tab === 'person' ? 'is-active' : ''}" aria-selected="${tab === 'person'}">인물 중심</button>
-      <button role="tab" data-ego-tab="case" class="${tab === 'case' ? 'is-active' : ''}" aria-selected="${tab === 'case'}">사건 중심</button></div>`;
-    const body = tab === 'case' ? caseView(S, list) : S.query ? searchView(list) : personView(S);
-    pane.innerHTML = seg + `<div class="ego-body">${body}</div>`;
+      <button id="ego-tab-person" role="tab" data-ego-tab="person" aria-controls="ego-tab-panel" class="${tab === 'person' ? 'is-active' : ''}" aria-selected="${tab === 'person'}" tabindex="${tab === 'person' ? 0 : -1}">인물 중심</button>
+      <button id="ego-tab-case" role="tab" data-ego-tab="case" aria-controls="ego-tab-panel" class="${tab === 'case' ? 'is-active' : ''}" aria-selected="${tab === 'case'}" tabindex="${tab === 'case' ? 0 : -1}">사건 중심</button></div>`;
+    const searching = Boolean(search?.query);
+    const agencies = Model.agencies.filter(a => S.agency === 'all' || a === S.agency);
+    const groups = tab === 'case' ? caseGroups(list, agencies, searching ? search : null) : [];
+    const body = tab === 'case' ? caseView(S, groups, agencies, searching) : searching ? searchView(S, search) : personView(S);
+    pane.innerHTML = seg + `<div id="ego-tab-panel" class="ego-body" role="tabpanel" aria-labelledby="ego-tab-${tab}">${body}</div>`;
+    if (focusTab) $(`#ego-tab-${tab}`, pane).focus({ preventScroll: true });
 
-    const n = tab === 'case' ? $$('.ego-case', pane).length : S.query ? list.length : clusters(S, Model.get(cur())).total;
+    const n = tab === 'case' ? groups.length : searching ? search.people.length : clusters(S, Model.get(cur())).total;
     $('#resultCount').textContent = tab === 'case' ? `${n}건` : `${n}명`;
-    $('#mapContext').textContent = tab === 'case'
+    $('#mapContext').textContent = searching ? `‘${search.query}’ 검색 결과` : tab === 'case'
       ? '사건별로 함께 재판받는 사람과 각자의 최근 판단'
       : `${Model.get(cur()).name} 중심 · 사건마다 함께 재판받는 사람`;
   }
+
+  pane.addEventListener('keydown', e => {
+    const current = e.target.closest('[data-ego-tab]');
+    if (!current || !['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.key)) return;
+    e.preventDefault();
+    const next = e.key === 'Home' ? 'person' : e.key === 'End' ? 'case' : tab === 'person' ? 'case' : 'person';
+    if (next !== tab) $(`#ego-tab-${next}`, pane).click();
+  });
 
   // 사건 중심: 펼침 상태 기억 (다시 그려도 유지)
   pane.addEventListener('toggle', e => {

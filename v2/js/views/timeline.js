@@ -18,10 +18,10 @@ const TimelineView = (() => {
     return guilty ? 'guilty' : 'other';
   }
 
-  function collect(list, agency) {
+  function collect(list, agency, search) {
     const today = todaySeoul();
     const groups = new Map();
-    for (const p of list) for (const r of p.records) {
+    for (const p of list) for (const r of search ? search.recordsFor(p) : p.records) {
       if (agency !== 'all' && r.agency !== agency) continue;
       // 추가 일정의 다섯째 값이 'case'면 사건 기일만 공개됐고 출석 대상은 확인되지 않은 경우입니다.
       [...(r.stages || []).map((s, i) => [s, i === 2 ? '대법원' : (i + 1) + '심']), ...(r.next || []).map(n => [n, n[3] || '환송심'])].forEach(([s, stageLabel]) => {
@@ -75,7 +75,7 @@ const TimelineView = (() => {
       <div class="tl-item__body">
         <p class="tl-item__result">${k === 'upcoming' ? '' : `<span class="kind kind--${k}">${kindLabel(k, e.text)}</span>`}${esc(tlText(e.text))}</p>
         <p class="tl-item__meta">${esc(e.stage)} · ${esc(e.label)} · ${esc(e.agency)}${court ? ` · ${esc(court)}` : ''}</p>
-        ${e.caseOnly ? '<p class="caption">사건 기일 · 출석 대상 미확인</p>' : `<div class="tl-item__people">${e.people.map(v => `<button class="pill pill--person ${sel?.id === v.p.id ? 'is-me' : ''}" data-id="${esc(v.p.id)}" data-case-link="${esc(v.caseId)}">${avatar(v.p, 'ava--sm')}${esc(v.p.name)}</button>`).join('')}</div>`}
+        ${e.caseOnly ? '<p class="caption">사건 기일 · 출석 대상 미확인</p>' : `<div class="tl-item__people">${e.people.map(v => `<button class="pill pill--person ${sel?.id === v.p.id ? 'is-me' : ''}" data-id="${esc(v.p.id)}" data-case-link="${esc(v.caseId)}"${cal.query ? ' data-search-result' : ''}>${avatar(v.p, 'ava--sm')}${esc(v.p.name)}</button>`).join('')}</div>`}
       </div>
     </article>`;
   };
@@ -93,7 +93,7 @@ const TimelineView = (() => {
   }
 
   // 보기: 달력(기본) · 목록. 달력은 한 달씩, 날짜를 누르면 그날 일정만 아래에 모아 봄
-  const cal = { mode: 'cal', month: null, day: null, selId: null };
+  const cal = { mode: 'cal', month: null, day: null, selId: null, query: '', agency: null };
   const monthName = ym => `${ym.slice(0, 4)}년 ${Number(ym.slice(5, 7))}월`;
   let lastEvents = [];
 
@@ -109,7 +109,9 @@ const TimelineView = (() => {
 
   function calendarHtml(events, modes = '') {
     const months = [...new Set(events.map(e => e.ymd.slice(0, 7)))].sort();
-    if ((sel?.id || null) !== cal.selId) { cal.selId = sel?.id || null; cal.month = null; cal.day = null; }
+    const selId = sel?.id || null;
+    if (!cal.query && selId !== cal.selId) { cal.month = null; cal.day = null; }
+    cal.selId = selId;
     if (!cal.month) cal.month = pickMonth(events, months);
     const today = todaySeoul();
     const [y, m] = cal.month.split('.').map(Number);
@@ -152,7 +154,7 @@ const TimelineView = (() => {
       <div class="cal-grid" role="group" aria-label="${monthName(cal.month)} 달력">${[...WEEK].map((w, k) => `<span class="cal-wd ${k === 0 ? 'is-sun' : ''}">${w}</span>`).join('')}${cells.join('')}</div>
       <p class="cal-legend"><span class="kind kind--guilty">유죄</span><span class="kind kind--mixed">일부 유죄</span><span class="kind kind--acquit">무죄·공소기각</span><span class="kind kind--final">확정</span><span class="kind kind--upcoming">예정</span></p>
       <h3 class="section-title tl-section cal-day-head" id="tl-day">${dayOn ? `${Number(cal.day.slice(5, 7))}월 ${Number(cal.day.slice(8))}일` : `${Number(cal.month.slice(5))}월 전체`}<small>${shown.length}건${dayOn ? ' · <button class="link-btn" data-tl-day="">이 달 전체 보기</button>' : ''}</small></h3>
-      ${shown.map(card).join('') || '<p class="empty">이 달에는 기록된 재판 일정이 없습니다.</p>'}`;
+      ${shown.length ? shown.map(card).join('') : `<p class="empty">${cal.query ? '이 달에는 검색 조건에 맞는 재판 일정이 없습니다.' : '이 달에는 기록된 재판 일정이 없습니다.'}</p>`}`;
   }
 
   function listHtml(events) {
@@ -162,7 +164,7 @@ const TimelineView = (() => {
       <div class="tl-summary">
         ${upcoming.length ? `<button data-tl-jump="upcoming">다가오는 일정<b>${upcoming.length}</b></button>` : ''}
         <button data-tl-jump="past">지난 재판 기록<b>${past.length}</b></button>
-        <button data-tl-jump="night">시작점 · 2024.12.3 밤</button>
+        ${cal.query ? '' : '<button data-tl-jump="night">시작점 · 2024.12.3 밤</button>'}
       </div>
       ${upcoming.length ? `<h3 class="section-title tl-section" id="tl-upcoming">다가오는 일정<small>가까운 날짜순</small></h3>${byMonth(upcoming)}` : ''}
       <h3 class="section-title tl-section" id="tl-past">지난 재판 기록<small>최근 날짜순</small></h3>
@@ -176,21 +178,35 @@ const TimelineView = (() => {
         <button data-tl-mode="cal" class="${cal.mode === 'cal' ? 'is-active' : ''}" aria-pressed="${cal.mode === 'cal'}">달력</button>
         <button data-tl-mode="list" class="${cal.mode === 'list' ? 'is-active' : ''}" aria-pressed="${cal.mode === 'list'}">목록</button></nav>`;
     pane.classList.toggle('is-cal', cal.mode === 'cal');
+    const modeBar = `<div class="tl-modes">${modes}</div>`;
+    if (cal.query && !lastEvents.length) {
+      pane.innerHTML = `${modeBar}<p class="empty">검색 조건에 맞는 재판 일정이 없습니다.</p>`;
+      return;
+    }
     pane.innerHTML = `
-      ${cal.mode === 'cal' ? calendarHtml(lastEvents, modes) : `<div class="tl-modes">${modes}</div>${listHtml(lastEvents)}`}
-      <details class="tl-night" id="tl-night"><summary>시작점 · 2024년 12월 3일 밤</summary>
+      ${cal.mode === 'cal' ? calendarHtml(lastEvents, modes) : modeBar + listHtml(lastEvents)}
+      ${cal.query ? '' : `<details class="tl-night" id="tl-night"><summary>시작점 · 2024년 12월 3일 밤</summary>
         <ol>${NIGHT.map(([t, d]) => `<li><time>${esc(t)}</time>${esc(d)}</li>`).join('')}</ol>
-      </details>`;
+      </details>`}`;
     // 모바일: 달 칩 줄이 가로로 넘치면 고른 달이 보이게 (그 줄 안에서만)
     const row = $('.cal-months', pane), on = row && $('.is-active', row);
     if (on && row.scrollWidth > row.clientWidth) row.scrollLeft = on.offsetLeft - row.offsetLeft - row.clientWidth / 2 + on.offsetWidth / 2;
   }
 
-  function render(list, agency, selected = null) {
+  function render(list, agency, selected = null, search = null) {
     sel = selected;
     const pane = $('#timelinePane');
     if (pane.hidden) return;
-    lastEvents = collect(list, agency);
+    const query = search?.query || '';
+    const searchChanged = query !== cal.query || (query && agency !== cal.agency);
+    if (searchChanged) {
+      cal.month = null;
+      cal.day = null;
+      pane.scrollTop = 0;
+    }
+    cal.query = query;
+    cal.agency = agency;
+    lastEvents = collect(list, agency, query ? search : null);
     shownCount = lastEvents.length;
     paint();
   }

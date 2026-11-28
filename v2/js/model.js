@@ -94,13 +94,75 @@ const Model = (() => {
     return ids;
   }
 
-  // 검색어·특검 필터 적용
-  // 특검 → 검색어 순으로 좁힘
-  // 검색: 이름·직책·사건명에 검색어가 들어간 사람
+  const searchText = value => String(value ?? '').normalize('NFKC').toLowerCase().replace(/채\s*해병/g, '채상병');
+  const searchKey = value => searchText(value).replace(/[^\p{L}\p{N}]+/gu, '');
+  const DOCKET_NUMBER = /\b(?:19|20)\d{2}\s*(?!년)[가-힣]{1,4}\s*\d+/g;
+  function docketNumbers(record) {
+    // 사건번호는 재판부 칸과 기존 기록의 날짜 칸에 모두 들어갈 수 있습니다.
+    return [...(record.stages || []), ...(record.next || [])]
+      .flatMap(([, court, date]) => [court, date])
+      .flatMap(value => String(value ?? '').normalize('NFKC').match(DOCKET_NUMBER) || []);
+  }
+
+  const searchIndex = people.map(person => ({
+    person,
+    name: searchKey(person.name),
+    role: searchKey(person.role),
+    records: person.records.map(record => ({
+      record,
+      fields: [record.title, record.label, ...(record.charges || []).map(charge => charge.name), ...docketNumbers(record)]
+        .map(searchKey).filter(Boolean),
+    })),
+  }));
+
+  function search(agency, rawQuery) {
+    const query = String(rawQuery ?? '').trim();
+    const key = searchKey(query);
+    const terms = searchText(query)
+      .replace(DOCKET_NUMBER, searchKey)
+      .replace(/(\d)[^\p{L}\p{N}\s]+(?=\d)/gu, '$1')
+      .match(/[\p{L}\p{N}]+/gu) || [];
+    const scope = scopeOf(agency);
+    const candidates = !query || key ? searchIndex : [];
+    const ranked = [];
+    const matches = fields => fields.some(field => field.includes(key))
+      || terms.every(term => fields.some(field => field.includes(term)));
+
+    for (const { person, name, role, records } of candidates) {
+      const scoped = records.filter(({ record }) => !scope || record.agency === scope);
+      if (!scoped.length) continue;
+      // 같은 우선순위 안에서는 기존 인물 순서를 유지합니다.
+      const identity = [name, role];
+      let rank = 4;
+      if (key && name === key) rank = 0;
+      else if (key && name.startsWith(key)) rank = 1;
+      else if (key && name.includes(key)) rank = 2;
+      else if (key && matches(identity)) rank = 3;
+      // 사건 검색어의 여러 단어는 같은 기록과 그 피고인의 이름·직책에서 찾습니다.
+      const caseTerms = terms.filter(term => !name.includes(term));
+      const nameAndCase = rank === 3 && caseTerms.length > 0 && caseTerms.length < terms.length;
+      const matchingCases = query && rank >= 3 ? scoped.filter(({ fields }) =>
+        (rank === 4 && matches([...identity, ...fields]))
+        || (nameAndCase && caseTerms.every(term => fields.some(field => field.includes(term))))
+      ) : [];
+      const personMatch = rank < 4 && !matchingCases.length;
+      const matching = !query || personMatch ? scoped : matchingCases;
+      if (matching.length) ranked.push({ rank, person, personMatch, records: matching.map(({ record }) => record) });
+    }
+
+    const entries = ranked.sort((a, b) => a.rank - b.rank)
+      .map(({ person, personMatch, records }) => ({ person, personMatch, records }));
+    const recordsByPerson = new Map(entries.map(({ person, records }) => [person.id, records]));
+    return {
+      query,
+      people: entries.map(({ person }) => person),
+      entries,
+      recordsFor: person => recordsByPerson.get(person.id) || [],
+    };
+  }
+
   function filterPeople(agency, query) {
-    const q = (query || '').trim();
-    return people.filter(p => (agency === 'all' || p.agencies.includes(agency))
-      && (!q || [p.name, p.role, ...p.records.map(r => r.title)].join(' ').includes(q)));
+    return search(agency, query).people;
   }
 
   // 연결선의 근거가 되는 사건 묶음 (공개된 사건 기록만 사용)
@@ -130,6 +192,6 @@ const Model = (() => {
 
   return {
     people, get, ROOT_ID, AGENCY_TOTALS, agencies, sources: catalogSources,
-    linkLabel, linkCases, triedTogether, trialmates, separateTrial, sameTrialRec, filterPeople, sharedCases, agencyRoot,
+    linkLabel, linkCases, triedTogether, trialmates, separateTrial, sameTrialRec, search, filterPeople, sharedCases, agencyRoot,
   };
 })();
