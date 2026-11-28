@@ -998,6 +998,9 @@ body.has-detail .detail {
   .cal-evs { display: none; }
   .cal-dots { display: flex; gap: 2px; justify-content: center; }
   .cal-nav__title { min-width: 96px; font-size: var(--fs-subtitle); }
+  .cal-nav { flex-wrap: wrap; row-gap: var(--sp-2); }
+  .cal-nav .tl-switch { order: -1; flex: 1 1 100%; }
+  .cal-nav .tl-switch button { flex: 1; }
 }
 
 /* 머리글 왼쪽: MBC 로고 + 12·3 이후 흐른 시간 (누르면 처음 화면 clock.html) */
@@ -1254,7 +1257,6 @@ body[data-view="night"].has-detail .workspace { grid-template-columns: minmax(0,
 
 /* 모바일 관계도(목록형, 2026-11-14 모바일 시안 반영): 인물 중심 · 사건 중심
    그래프 대신 사건 카드. 같은 카드 안에 있다 = 연결. 선택 표시는 검정 채움, 파랑은 '선택됨'에만 */
-.map-mode { display: none; }
 .ego-pane { overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; background: var(--bg-subtle); }
 .ego-seg { position: sticky; top: 0; z-index: var(--z-sticky); display: flex; margin: 0; border-radius: 0; padding: var(--sp-2) var(--sp-4); background: var(--bg-subtle); height: auto; }
 .ego-seg button { flex: 1; height: var(--h-sm); }
@@ -1339,10 +1341,8 @@ body[data-view="night"].has-detail .workspace { grid-template-columns: minmax(0,
 .ego-row__v.is-pending { font-weight: var(--fw-medium); color: var(--text-tertiary); }
 
 @media (max-width: 760px) {
-  .map-mode { display: inline-flex; align-items: center; }
   .content-card__head { flex-direction: row; align-items: flex-start; }
   .content-card__head > div { flex: 1; min-width: 0; }
-  .content-card__head .map-mode { flex: none; align-self: flex-start; }
   /* 목록형에서는 상세 시트가 열려도 위쪽 목록이 보이고 스크롤됨 */
   body.has-detail.is-ego #egoPane { display: block; }
 }

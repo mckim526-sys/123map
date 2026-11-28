@@ -7,7 +7,7 @@
 (() => {
   const S = { view: 'map', agency: 'all', query: '', selected: Model.ROOT_ID, caseId: '', detailOpen: false, intro: true, sheet: 'half', mobileMode: 'ego' };
   document.body.dataset.view = S.view; // 처음부터 보기 이름을 붙여 둠 (app.css가 보기별로 씀: 관계도에선 '연결된 인물' 숨김 등)
-  // mobileMode: 모바일 관계도 — 'ego'(목록형, 기본) / 'graph'
+  // mobileMode: 모바일 관계도는 목록형('ego')만 씀 — '그래프로 보기' 전환은 2026-11-28 삭제
   const egoOn = () => S.view === 'map' && isMobile() && S.mobileMode === 'ego';
   // sheet: 모바일 상세 시트 높이 — 'half'(관계도가 위에 보임) / 'full'
   let graphSize = '';
@@ -24,9 +24,6 @@
     document.body.classList.toggle('is-ego', ego);
     $('#mapPane').hidden = S.view !== 'map' || ego;
     $('#egoPane').hidden = !ego;
-    const modeBtn = $('#mapModeBtn');
-    modeBtn.hidden = !(S.view === 'map' && isMobile());
-    modeBtn.textContent = ego ? '그래프로 보기' : '목록형으로 보기';
     // 관계도 높이를 바꾸는 범례·아래 영역 표시를 먼저 정함 → 그린 뒤 크기가 바뀌어 한 번 더 그리는 일이 없게
     $('#mapLegend').hidden = S.intro && home; // 오프닝에는 같은 재판 선이 없음
     // 모바일 오프닝은 범례가 숨겨지고 안내문도 모바일에서 숨겨 빈 띠가 남으므로 아래 영역 전체를 숨김
@@ -289,14 +286,6 @@
       if (S.query) { S.query = ''; $('#searchInput').value = ''; }
       EgoView.go(egoTo.dataset.ego);
       return S.detailOpen ? open(egoTo.dataset.ego) : render();
-    }
-    if (t.closest('#mapModeBtn')) {
-      S.mobileMode = S.mobileMode === 'ego' ? 'graph' : 'ego';
-      // 목록형에서 중심으로 고른 사람이 있으면 그래프도 그 사람 중심으로
-      const c = EgoView.center && EgoView.center();
-      if (S.mobileMode === 'graph' && !S.detailOpen && c && c !== Model.agencyRoot(S.agency)) return open(c);
-      render();
-      return MapView.centerOnMobile(S.agency);
     }
     if (t.closest('[data-intro-skip]')) { history.pushState(null, '', '#map'); return applyRoute(); }
     if (t.closest('[data-close-detail]') || t.closest('#sheetBackdrop')) return closeDetail();

@@ -19,9 +19,12 @@ const ruled = t => RULED.test(t || '') && !/예정|선고 전|판단 전|미확�
 // 데이터 문구에서 내부 메모 조각('선고 미확인', '대조 중', '확인 중' 등)을 뺀 나머지 (모두 메모면 빈 문자열)
 const MEMO = /미확인|대조 중|확인 중|미진행|미도달/;
 const dropMemo = t => String(t || '').split(/\s*·\s*/).filter(x => x && !MEMO.test(x)).join(' · ');
+// 재판부 칸에서 보여 줄 조각: 법원·재판부·사건번호·시간 (작업 메모·상태 문구는 뺌)
+const COURT_PART = /법원|지법|고법|지원|형사|민사|합의|단독|\d+부|\d{2,4}[가-힣]{1,3}\d+|\d{1,2}:\d{2}|오전|오후/;
 function stageView(stages, i) {
   const s = stages[i] || ['', '', ''], t = String(s[0] || '').trim();
-  const court = String(s[1] || '').split(/\s*·\s*/).filter(x => x && !/확인 중|대조 중|미진행|미확인|미도달/.test(x)).join(' · ');
+  const court = String(s[1] || '').split(/\s*·\s*/)
+    .filter(x => x && COURT_PART.test(x) && !/확인 중|대조 중|미진행|미확인|미도달/.test(x)).join(' · ');
   const dated = /\d{4}\.\d{2}\.\d{2}/.test(s[2] || '');
   const prev = i > 0 ? String((stages[i - 1] || [])[0] || '') : '';
   const appeal = i === 2 ? '상고' : '항소';

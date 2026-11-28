@@ -1,6 +1,7 @@
 // Reader-facing record of what changed on the site. Add one plain-language line per published change
 // (newest first). The "recently checked trials" list below it is built automatically from lastChecked.
 const SITE_CHANGES = [
+  ['2026-11-28', '모바일 관계도의 \'그래프로 보기\' 버튼을 없애 목록형만 쓰고, 모바일 타임라인의 달력/목록 전환이 잘리지 않게 했습니다. 재판부 칸에 남은 작업 메모(\'재판부·상소 여부 대조 중\' 등)가 재판부 이름처럼 보이지 않게 했습니다.'],
   ['2026-11-28', '외부 점검 반영(2차): 김용현 별건 2건의 항소심 병합(2027년 1월 26일 선고 예정), 여인형 위증 1심 유죄, 삼부토건 40차 공판과 병합 피고인 정창래·신규철, 문상호 항소심, 윤석열 체포방해의 대통령경호법 위반 교사 유죄, 이진훈 범인은닉, 김건희 몰수·추징, 최근 공판을 원문으로 확인해 반영하고 MBC 보도를 연결했습니다.'],
   ['2026-11-28', 'MBC 보도에서 얼굴을 확인한 21명의 사진을 추가했습니다.'],
   ['2026-11-28', '출처·보도 목록에만 있던 기사 5건의 날짜를 MBC 원문 게시일로 바로잡아(앞선 118건과 합쳐 123건) 전하규 첫 공판 MBC 보도를 재판 기록에 연결했습니다.'],
