@@ -1,6 +1,7 @@
 // Reader-facing record of what changed on the site. Add one plain-language line per published change
 // (newest first). The "recently checked trials" list below it is built automatically from lastChecked.
 const SITE_CHANGES = [
+  ['2026-11-29', '첫 화면 시험판: 사진 벽을 피고인 사진으로 빈칸 없이 채우고, 이번 주 법정은 누르지 않는 안내로 바꿨으며, 작은 화면에서도 스크롤 없이 한 화면에 들어오게 했습니다.'],
   ['2026-11-29', '첫 화면 시험판(home-test.html)을 만들었습니다: 피고인 사진 벽 위에 윤석열·김건희 카드와 숫자·이번 주 법정을 두고, 가운데 문구 시안 4가지를 바꿔 볼 수 있습니다.'],
   ['2026-11-29', '인물·사건·혐의·사건번호 검색이 일치한 재판으로 이어지도록 고치고, 관계도·목록·타임라인에서 검색과 특검 조건을 함께 적용했습니다. 내란 본류와 평양 무인기 1·2심 사건번호도 추가했습니다.'],
   ['2026-11-28', '그날 밤 \'판결문으로 읽기\'를 정리했습니다: \'쉽게 정리하면\' 제목과 출처 줄을 빼고, \'알아 두면 좋은 말\'을 \'참고 용어\'로 바꿔 짧게 다듬었으며, 아래 사건 정보는 심급별 한 줄로 보여 줍니다.'],

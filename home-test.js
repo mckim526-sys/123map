@@ -1,6 +1,6 @@
 // 시험 페이지(home-test.html): 피고인 사진 벽(3D) 위에 가운데 문구(시안 4가지) · 두 사람 · 숫자 · 이번 주 법정 · 흐른 시간.
 // 숫자와 일정은 모두 reader-data.js에서 계산합니다. 재판 지도(v2)는 clock-app.js가 같은 페이지 안에서 엽니다.
-//  · 누를 수 있는 사진은 두 사람 카드뿐(사진 벽은 배경). 카드 · 이번 주 법정 줄(a[data-enter])을 누르면 관계도로 (카드 사진이 그 사람 원으로 날아감)
+//  · 누를 수 있는 것은 두 사람 카드뿐(사진 벽은 배경, 이번 주 법정은 일정 안내). 카드를 누르면 관계도로 (카드 사진이 그 사람 원으로 날아감)
 (function () {
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
   const $ = s => document.querySelector(s);
@@ -84,9 +84,8 @@
         ? `<em><strong>다음 선고 ${md(next.d)}</strong> ${esc(rec.label)} ${stageName(next.i)}</em>` : `<em>사건 ${p.records.length}건</em>`}</span>`;
   });
 
-  // ── 이번 주 법정 ── 앞으로 7일 안의 선고(없으면 가장 가까운 3건), 최대 3줄. 줄에 손을 올리면 모자이크에서 그 사람들이 밝아짐
+  // ── 이번 주 법정 ── 앞으로 7일 안의 선고(없으면 가장 가까운 3건), 최대 3줄. 안내만 함(누르지 않음)
   const near = upcoming.filter(g => g.d <= WEEK_END), rows = (near.length ? near : upcoming).slice(0, 3);
-  const thisWeek = new Set(near.flatMap(g => g.people.map(v => v.p.id)));
   const WD = '일월화수목금토';
   const dday = d => { const n = Math.round((Date.parse(d.replace(/\./g, '-')) - Date.parse(TODAY.replace(/\./g, '-'))) / 86400e3); return n === 0 ? '오늘' : n === 1 ? '내일' : `D-${n}`; };
   if (rows.length) {
@@ -95,10 +94,10 @@
       <ol>${rows.map(g => {
         const lead = g.people.find(v => v.p.id === 'yoon') || g.people.find(v => v.p.id === 'keon') || g.people[0], n = g.people.length - 1;
         const [y, m, dd] = g.d.split('.'), wd = WD[new Date(Date.UTC(+y, +m - 1, +dd)).getUTCDay()];
-        return `<li><a class="week__row" data-enter data-ids="${esc(g.people.map(v => v.p.id).join(' '))}" href="${href(lead.p, lead.r)}">
+        return `<li class="week__row">
           <span class="week__date"><b>${m}.${dd}</b><small>${wd}</small></span>
           <span class="week__what"><b>${esc(lead.p.name)}${n ? ` 외 ${n}명` : ''}</b><small>${esc(g.r.label)} · ${stageName(g.i)}${g.time ? ` ${esc(g.time)}` : ''}</small></span>
-          <span class="week__dday">${dday(g.d)}</span></a></li>`;
+          <span class="week__dday">${dday(g.d)}</span></li>`;
       }).join('')}</ol>`;
     box.hidden = false;
   }
@@ -115,10 +114,9 @@
   }
   tick(); setInterval(tick, 1000);
 
-  // ── 모자이크 ── 화면을 꽉 채우는 칸 수만큼, 사진 있는 사람부터(순서는 이름과 무관하게 고정된 섞기). 두 사람은 카드에 있으므로 뺌
-  const mosaic = $('#mosaic'), plane = $('#mosaicPlane');
+  // ── 사진 벽 ── 법정에 선 사람 사진으로 빈칸 없이 가득(순서는 고정된 섞기). 두 사람은 카드에 있으므로 뺌
+  const plane = $('#mosaicPlane');
   const seed = s => [...s].reduce((h, c) => Math.imul(h ^ c.charCodeAt(0), 2654435761) >>> 0, 2166136261);
-  // 사진 있는 사람만 벽에 (사진 없는 칸은 글자 없는 어두운 칸으로, 벽 전체에 고르게 섞음)
   const order = persons.filter(p => !FEAT[p.id] && p.photo).sort((a, b) => seed(a.id) - seed(b.id));
   const smooth = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
   const tile = (p, k, cols, rows, dark) => {
@@ -129,7 +127,7 @@
     const b = (.12 + .58 * smooth(.2, 1.05, dist)) * (.7 + .3 * zf) * dark;
     const st = `--d:${delay}ms;--z:${((zf - 1) * 90).toFixed(0)}px;--b:${b.toFixed(3)}`;
     if (!p) return `<span class="tile tile--blank" style="${st}"></span>`;
-    const cls = `tile${p.photo ? '' : ' tile--none'}${thisWeek.has(p.id) ? ' is-week' : ''}`;
+    const cls = `tile${p.photo ? '' : ' tile--none'}`;
     const img = p.photo ? `<img src="assets/${esc(p.photoFile || p.id + '.jpg')}" alt="" decoding="async" style="object-position:${esc(p.photoPosition || '50% 25%')}">`
       : `<span class="tile__ini" aria-hidden="true">${esc(p.name.slice(0, 1))}</span>`;
     return `<span class="${cls}" data-id="${esc(p.id)}" style="${st}">${img}<span class="tile__name"><b>${esc(p.name)}</b><small>${esc(p.role || '')}</small></span></span>`;
@@ -138,25 +136,20 @@
   function layout() {
     // 평면은 화면보다 12~14% 크게(기울여도 가장자리가 비지 않게)
     const W = document.documentElement.clientWidth * 1.12, H = innerHeight * 1.14;
-    const target = W < 680 ? 70 : W < 1200 ? 88 : 100;
+    // 칸 크기: 기본값보다 작지 않게, 사진 수에 맞춰 키워 같은 얼굴이 덜 되풀이되게(최대 1.5배)
+    const base = W < 680 ? 62 : W < 1200 ? 84 : 96, fit = Math.sqrt(W * H / (order.length * 1.22));
+    const target = Math.max(base, Math.min(fit, base * 1.5));
     const cols = Math.max(4, Math.round(W / target)), w = W / cols, rows = Math.ceil(H / (w * 1.22)) + 1;
     const key = cols + 'x' + rows; if (key === laid) return; laid = key;
     const dark = innerWidth <= 760 ? .7 : 1;
     plane.style.setProperty('--cols', cols);
-    const n = cols * rows, slots = Array.from({length: n}, (_, k) => k).sort((a, b) => seed('s' + a) - seed('s' + b)); // 사진이 들어갈 칸을 고르게 흩음
-    const at = new Map(slots.slice(0, order.length).map((k, i) => [k, order[i]]));
-    plane.innerHTML = Array.from({length: n}, (_, k) => tile(at.get(k), k, cols, rows, dark)).join('');
+    // 빈칸 없이: 칸이 사진보다 많으면 처음부터 다시 쓰되 한 바퀴마다 7칸씩 밀어 같은 얼굴이 붙지 않게
+    const n = cols * rows, L = order.length;
+    plane.innerHTML = Array.from({length: n}, (_, k) => tile(order[(k + Math.floor(k / L) * 7) % L], k, cols, rows, dark)).join('');
   }
   layout();
   let t; addEventListener('resize', () => { clearTimeout(t); t = setTimeout(layout, 150); });
-  // 이번 주 법정 줄에 손을 올리면 그 재판 피고인 사진이 밝아짐
-  const week = $('#week');
-  const light = ids => { mosaic.classList.toggle('is-lighting', !!ids); mosaic.querySelectorAll('.tile.lit').forEach(x => x.classList.remove('lit')); (ids || []).forEach(id => mosaic.querySelector(`.tile[data-id="${CSS.escape(id)}"]`)?.classList.add('lit')); };
-  week.addEventListener('pointerover', e => { const a = e.target.closest('.week__row'); light(a ? a.dataset.ids.split(' ') : null); });
-  week.addEventListener('pointerleave', () => light(null));
-  week.addEventListener('focusin', e => { const a = e.target.closest('.week__row'); if (a) light(a.dataset.ids.split(' ')); });
-  week.addEventListener('focusout', () => light(null));
-  addEventListener('clock:home', () => { light(null); scrollTo(0, 0); });
+  addEventListener('clock:home', () => scrollTo(0, 0));
 
   if (!reduce && matchMedia('(hover: hover) and (pointer: fine)').matches) {
     const root = document.documentElement.style; let raf = 0, mx = 0, my = 0;
