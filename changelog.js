@@ -1,6 +1,7 @@
 // Reader-facing record of what changed on the site. Add one plain-language line per published change
 // (newest first). The "recently checked trials" list below it is built automatically from lastChecked.
 const SITE_CHANGES = [
+  ['2026-11-28', 'MBC 보도에서 얼굴을 확인한 21명의 사진을 추가했습니다.'],
   ['2026-11-28', '출처·보도 목록에만 있던 기사 5건의 날짜를 MBC 원문 게시일로 바로잡아(앞선 118건과 합쳐 123건) 전하규 첫 공판 MBC 보도를 재판 기록에 연결했습니다.'],
   ['2026-11-28', '그날 밤 01:03 계엄 해제 요구안 가결 장면에 국회 회의록 기준 정당별 찬성 수(더불어민주당 153명 등)를 적고, 판결문의 ‘더불어민주당 172명’이 야당·무소속 전체를 묶은 숫자임을 밝혔습니다.'],
   ['2026-11-28', '외부 점검 반영(1차): 출처·보도 목록의 기사 날짜 118건을 MBC 원문 게시일로 바로잡고, 그날 밤 22:16·01:13 장면에 재판부 판단과 당사자 주장·진술을 구분해 적었습니다. 한덕수 파기환송 사건은 환송심 일정을 현재 단계로 표시하고, 변경 기록 날짜를 바로잡았습니다.'],
