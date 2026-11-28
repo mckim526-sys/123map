@@ -1136,8 +1136,7 @@ body[data-view="night"].has-detail .workspace { grid-template-columns: minmax(0,
 .nm-read__quote { margin: 0; padding: var(--sp-1) 0 var(--sp-1) var(--sp-4); border-left: 2px solid var(--night-hot); font-family: var(--font-serif); font-size: 15px; line-height: 1.85; color: #c3cad5; word-break: keep-all; }
 .nm-read__quote mark { background: none; color: #fff; font-weight: 700; }
 .nm-read__t { font-weight: 700; color: var(--night-hot-soft); font-family: var(--font); font-variant-numeric: tabular-nums; }
-.nm-read__cite { margin: var(--sp-2) 0 0; font-size: var(--fs-caption); line-height: var(--lh-caption); color: var(--text-tertiary); }
-/* 쉽게 정리하면: 재판부 판단 · 특검 주장 · 당사자 말을 표로 구분 */
+/* 원문 아래 정리: 배지로 재판부 판단 · 특검 주장 · 당사자 말 구분 (제목 없음) */
 .nm-read__points { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--sp-3); }
 .nm-read__points li p { margin: var(--sp-1) 0 0; font-size: var(--fs-body); line-height: 1.7; color: #d7dce4; word-break: keep-all; }
 .nm-read__points q { display: block; margin-top: var(--sp-1); font-weight: var(--fw-bold); color: #fff; quotes: '“' '”'; }
@@ -1145,12 +1144,15 @@ body[data-view="night"].has-detail .workspace { grid-template-columns: minmax(0,
 .is-court .nm-read__tag { background: #e5484d26; color: var(--night-hot-soft); }
 .is-claim .nm-read__tag { background: #ffffff14; color: #c9cfd8; }
 .is-party .nm-read__tag { border: 1px solid #ffffff33; color: #aab3c0; }
-.nm-read__terms { margin: 0; display: grid; gap: var(--sp-3); }
-.nm-read__terms dt { font-size: var(--fs-label); font-weight: var(--fw-bold); color: var(--text-primary); }
-.nm-read__terms dd { margin: 2px 0 0; font-size: var(--fs-caption); line-height: 1.65; color: var(--text-secondary); word-break: keep-all; }
-.nm-read__case p { margin: 0; font-size: var(--fs-caption); line-height: 1.7; color: var(--text-secondary); }
-.nm-read__case b { color: var(--text-primary); }
-.nm-read__next { color: var(--night-hot-soft); font-weight: var(--fw-bold); }
+.nm-read__terms { margin: 0; display: grid; gap: var(--sp-2); font-size: var(--fs-caption); line-height: 1.65; word-break: keep-all; }
+.nm-read__terms dt { display: inline; margin-right: 6px; font-weight: var(--fw-bold); color: var(--text-primary); }
+.nm-read__terms dd { display: inline; margin: 0; color: var(--text-secondary); }
+/* 사건 심급: '1심 | 윤석열 무기징역 · 날짜', 예정 줄은 강조 */
+.nm-read__stages { margin: 0; display: grid; gap: 4px; font-size: var(--fs-caption); line-height: 1.6; }
+.nm-read__stages div { display: grid; grid-template-columns: 30px 1fr; }
+.nm-read__stages dt { color: var(--text-tertiary); font-weight: var(--fw-medium); }
+.nm-read__stages dd { margin: 0; color: var(--text-secondary); font-variant-numeric: tabular-nums; }
+.nm-read__stages .is-due dd { color: var(--night-hot-soft); font-weight: var(--fw-bold); }
 .nm-read__go { margin-top: var(--sp-3); height: 36px; display: inline-flex; align-items: center; gap: var(--sp-1); padding: 0 var(--sp-4); border: 1px solid #ffffff33; border-radius: var(--r-pill);
   background: none; color: #fff; font: inherit; font-size: var(--fs-label); font-weight: var(--fw-bold); cursor: pointer; }
 .nm-read__go:hover { background: #ffffff14; }
