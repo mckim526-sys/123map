@@ -43,7 +43,8 @@ const ListView = (() => {
 
   // 결과 요약 줄: 대표 사건의 최근 판단으로 나눈 인원 · 누르면 그 사람만 (다시 누르면 전체) (2026-11-29)
   //  · 서로 겹치지 않게 확정 → 선고 전 → 파기환송 → 무죄 → 유죄 순으로 하나에만 넣음 ('확정'은 유죄·무죄 확정 모두)
-  const OUTCOMES = [['pending', '선고 전'], ['guilty', '유죄 선고'], ['acquit', '무죄 선고'], ['remand', '파기환송'], ['final', '확정']];
+  // 칩 순서: 확정 → 유죄 → 무죄 → 파기환송 → 선고 전 (2026-11-29 사용자 요청)
+  const OUTCOMES = [['final', '확정'], ['guilty', '유죄 선고'], ['acquit', '무죄 선고'], ['remand', '파기환송'], ['pending', '선고 전']];
   function outcomeOf(rec) {
     const { prog, latest } = summary(rec);
     const t = latest ? String(latest.s[0] || '') : '';
