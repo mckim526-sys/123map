@@ -255,9 +255,11 @@ body.in-app .wrap, body.in-app .cue, body.in-app .bg-credit, body.in-app .foot, 
 .appbar__nav a[aria-current="page"] { background: var(--text-inverse); color: var(--gray-900); font-weight: var(--fw-bold); }
 /* 재판 지도를 열어도 보기 탭은 남색 머리글에 (지도 안의 탭은 숨김). 오른쪽 끝에 출처·업데이트 기록 */
 .appbar__tools { display: flex; gap: var(--sp-2); margin-left: var(--sp-3); padding-left: var(--sp-3); border-left: 1px solid var(--on-dark-border); }
-body.in-app .appbar__nav { margin-left: var(--sp-6); margin-right: auto; }
-body.in-app .appbar__nav a { height: var(--h-md); padding: 0 var(--sp-4); font-size: var(--fs-body); }
+body.in-app:not(.clock-home) .appbar__nav { margin-left: var(--sp-6); margin-right: auto; }
+body.in-app:not(.clock-home) .appbar__nav a { height: var(--h-md); padding: 0 var(--sp-4); font-size: var(--fs-body); }
 .appbar__tools[hidden] { display: none; }
+.clock-home .appbar__tools[hidden] { display: flex; visibility: hidden; }
+.clock-home .appbar__nav a[aria-current="page"] { font-weight: var(--fw-medium); }
 .appbar__tools button { height: var(--h-sm); padding: 0 var(--sp-3); border: 1px solid var(--on-dark-border); border-radius: var(--r-pill); background: none; font-size: var(--fs-label); font-weight: var(--fw-medium); color: var(--text-inverse); cursor: pointer; white-space: nowrap; }
 .appbar__tools button:hover { background: var(--on-dark-hover); }
 @media (max-width: 760px) {
@@ -267,13 +269,16 @@ body.in-app .appbar__nav a { height: var(--h-md); padding: 0 var(--sp-4); font-s
   .appbar__tools { flex: none; margin-left: 0; padding-left: 0; border-left: 0; }
   .appbar__tools button { padding: 0 var(--sp-2); font-size: var(--fs-caption); }
   .appbar__tools .long { display: none; }
-  body.in-app .appbar__nav { margin-left: auto; margin-right: 0; }
-  body.in-app .appbar__nav a { height: var(--h-sm); padding: 0 var(--sp-2); font-size: var(--fs-caption); }
+  body.in-app:not(.clock-home) .appbar__nav { margin-left: auto; margin-right: 0; }
+  body.in-app:not(.clock-home) .appbar__nav a { height: var(--h-sm); padding: 0 var(--sp-2); font-size: var(--fs-caption); }
 }
 
 /* 흐른 시간은 한 곳에만: 큰 숫자가 화면에 보이는 동안 머리글 시간은 숨기고,
    사진을 눌러 사건을 펼치면 본문 시간 줄을 접고 머리글 시간만 남김 */
 body.hero-visible:not(.in-app):not(.picked) .appbar__clock .brand-time { display: none; }
+@media (min-width: 761px) {
+  body.clock-home.hero-visible:not(.in-app) .appbar__clock .brand-time { display: block; visibility: hidden; }
+}
 /* 좁은 화면에서 재판 지도를 열면 보기 탭 자리를 위해 머리글 왼쪽은 로고만 */
 @media (max-width: 760px) {
   body.in-app .appbar__clock .brand-time { display: none; }
@@ -284,6 +289,7 @@ body.picked .since, body.picked .elapsed { display: none; }
 @media (max-width: 420px) {
   .appbar__nav a, body.in-app .appbar__nav a { padding: 0 var(--sp-1); }
   .appbar__nav a[aria-current="page"] { padding: 0 var(--sp-2); }
+  .clock-home .appbar__nav a[aria-current="page"] { padding: 0 var(--sp-1); }
   /* 머리글 왼쪽은 어디서나 로고만 (흐른 시간은 처음 화면 큰 숫자로) */
   .appbar__clock .brand-time { display: none; }
 }
@@ -297,8 +303,9 @@ body.picked .hero { display: none; }
 
 /* 재판 지도를 숨길 때 크기를 유지(display:none이면 관계도가 크기 0으로 다시 배치돼 깨짐) */
 .app-frame[hidden] { display: block; visibility: hidden; pointer-events: none; }
-/* 관계도를 처음 불러오는 동안: 빈 화면 대신 안내 (짧게 끝나면 보이지 않도록 0.3초 뒤에 나타남) */
+/* 처음 불러오는 동안 안내를 표시합니다. 사진으로 열 때는 첫 화면 위에 작게 표시합니다. */
 .app-loading { position: fixed; z-index: 3; top: 56px; left: 0; right: 0; bottom: 0; display: grid; place-items: center; background: var(--bg-page); color: var(--text-secondary); font-size: var(--fs-body); pointer-events: none; animation: app-loading-in .15s .1s both; }
+.clock-home.is-opening-case .app-loading { inset: auto var(--gutter) var(--sp-4) auto; padding: var(--sp-2) var(--sp-4); border-radius: var(--r-md); box-shadow: var(--shadow-2); }
 .app-loading[hidden] { display: none; }
 .app-loading span::after { content: ''; display: inline-block; width: 1em; text-align: left; animation: app-loading-dots 1.2s steps(4) infinite; }
 .app-loading--failed { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--sp-3); pointer-events: auto; animation: none; }

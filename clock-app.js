@@ -14,13 +14,15 @@
   let frameHash = '', wasApp = false;
   let bootTimer, failed = false, pendingDetailFocus = '';
   let entering = false;
+  let openingCase = null;
 
   function showLoading(app) {
     const ready = !!frame.dataset.ready;
-    frame.inert = !app || !ready;
+    frame.inert = !app || !ready || !!openingCase;
     loading.hidden = !app || ready;
     loading.classList.toggle('app-loading--failed', failed);
-    loadingText.textContent = failed ? '재판 지도를 불러오지 못했습니다.' : '재판 지도를 불러오는 중';
+    const message = failed ? '재판 지도를 불러오지 못했습니다.' : openingCase ? '재판을 여는 중' : '재판 지도를 불러오는 중';
+    if (loadingText.textContent !== message) loadingText.textContent = message;
     retry.hidden = !failed;
     tools.querySelector('button').disabled = !ready;
   }
@@ -29,7 +31,7 @@
     if (frame.dataset.ready) return;
     clearTimeout(bootTimer);
     failed = true;
-    showLoading(isApp(location.hash));
+    sync();
   }
 
   function startFrame(hash, retrying = false) {
@@ -52,7 +54,7 @@
   }
 
   function focusOpenedDetail() {
-    if (entering || !frame.dataset.ready || pendingDetailFocus !== location.hash) return;
+    if (entering || openingCase || !frame.dataset.ready || pendingDetailFocus !== location.hash) return;
     const title = frame.contentDocument?.querySelector('.has-detail #detail .case-card__title');
     if (!title) return;
     pendingDetailFocus = '';
@@ -60,10 +62,35 @@
     title.focus({ preventScroll: true });
   }
 
+  // 사진을 누른 화면 위로 준비된 상세를 한 번에 펼칩니다.
+  function revealCase() {
+    const entry = openingCase;
+    if (entry.animation) return;
+    if (reduce) {
+      openingCase = null;
+      sync();
+      return;
+    }
+    frame.hidden = false;
+    entry.animation = frame.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 180, easing: 'ease-out' });
+    entry.animation.finished.then(() => {
+      if (openingCase !== entry) return;
+      openingCase = null;
+      sync();
+    }, () => {});
+  }
+
   function sync() {
     const h = location.hash, app = isApp(h);
-    document.body.classList.toggle('in-app', app);
-    frame.hidden = !app; tools.hidden = !app;
+    if (openingCase && (openingCase.href !== h || failed)) {
+      openingCase.animation?.cancel();
+      openingCase = null;
+    }
+    const showApp = app && !openingCase;
+    document.body.classList.toggle('in-app', showApp);
+    document.body.classList.toggle('is-opening-case', !!openingCase);
+    frame.hidden = !showApp && !openingCase?.animation;
+    tools.hidden = !showApp;
     showLoading(app);
     if (pendingDetailFocus !== h) pendingDetailFocus = '';
     // 인물 주소일 때는 지도 안에서 지금 보는 보기를 표시 (처음엔 관계도)
@@ -73,7 +100,7 @@
     // 바깥에서 인물 주소로 들어오면 지도 안이 관계도로 바뀌므로 탭도 관계도 (지도 안에서 고른 인물이면 보던 보기)
     const routed = app && frame.src && (h !== frameHash || enteringApp);
     const inner = frame.contentDocument && frame.contentDocument.querySelector('button[data-view].is-active');
-    const view = !app ? 'home' : /^#person\//.test(h) ? (routed || !inner ? 'map' : inner.dataset.view) : h.slice(1);
+    const view = !showApp ? 'home' : /^#person\//.test(h) ? (routed || !inner ? 'map' : inner.dataset.view) : h.slice(1);
     document.querySelectorAll('[data-go]').forEach(a => a.setAttribute('aria-current', a.dataset.go === view ? 'page' : 'false'));
     if (!app) return;
     if (!frame.src) return startFrame(h);
@@ -83,10 +110,12 @@
     // 바깥에서 들어온 주소: 인물 주소는 지도 안에서 관계도로 엶(ROUTE_FROM_PARENT). 처음 화면에서 같은 주소로 다시 들어와도 다시 적용
     if (h !== frameHash || enteringApp) {
       frameHash = h; w.ROUTE_FROM_PARENT = true;
+      if (openingCase) w.MAP_SKIP_ANIM = true;
       // 주소를 바로 바꾸고 즉시 적용(비동기 hashchange를 기다리면 탭 표시가 옛 보기로 남음)
       if (w.location.hash !== h) w.history.replaceState(null, '', h);
       w.dispatchEvent(new HashChangeEvent('hashchange'));
     }
+    if (openingCase && frame.dataset.ready) revealCase();
     focusOpenedDetail();
   }
   // 이미지 등 나머지 리소스의 load를 기다리지 않고, 지도 조작을 풀기 전에 주소 추적을 연결합니다.
@@ -204,9 +233,17 @@
   if (/^#(yoon|keon)$/.test(location.hash)) preload(); // 미리보기에서 사진을 고른 상태로 들어온 주소
   document.addEventListener('click', e => {
     const a = e.target.closest('a.case-head, a[data-enter]');
-    if (!a || isApp(location.hash) || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button) return;
-    if (entering) { e.preventDefault(); return; }
-    if (e.detail === 0) pendingDetailFocus = a.getAttribute('href');
+    if (!a || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button) return;
+    if (entering || openingCase) { e.preventDefault(); return; }
+    if (isApp(location.hash)) return;
+    const href = a.getAttribute('href');
+    if (e.detail === 0) pendingDetailFocus = href;
+    if (a.matches('.clock-home .fig[data-enter]')) {
+      e.preventDefault();
+      openingCase = { href };
+      location.hash = href;
+      return;
+    }
     if (reduce) return;
     e.preventDefault();
     entering = true;
@@ -219,7 +256,7 @@
     if (e.target.closest('[data-home]')) { e.preventDefault(); if (location.hash) history.pushState(null, '', location.pathname + location.search); sync(); dispatchEvent(new Event('clock:home')); scrollTo(0, 0); return; }
     // 지도가 이미 열려 있으면 머리글 탭은 지도 안의 보기만 바꿈 (고른 인물·상세는 그대로)
     const go = e.target.closest('[data-go]');
-    const innerTab = go && frame.dataset.ready && isApp(location.hash) && frame.contentDocument?.querySelector(`button[data-view="${go.dataset.go}"]`);
+    const innerTab = go && !frame.inert && isApp(location.hash) && frame.contentDocument?.querySelector(`button[data-view="${go.dataset.go}"]`);
     if (innerTab) { e.preventDefault(); closeFrameDialogs(); innerTab.click(); sync(); return; }
     const b = e.target.closest('[data-app-btn]');
     if (b && frame.dataset.ready) {
