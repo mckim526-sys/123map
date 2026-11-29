@@ -6,7 +6,7 @@
     'js/views/ego.js', 'js/views/dialogs.js'];
 
   // 파일을 고치면 VERSION을 올려 브라우저 캐시를 무효화
-  const VERSION = '20261201-0000';
+  const VERSION = '20261201-0100';
   const mainUrl = `js/main.js?v=${VERSION}`;
   const load = src => new Promise((resolve, reject) => {
     const s = document.createElement('script');
