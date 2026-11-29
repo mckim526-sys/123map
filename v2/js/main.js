@@ -155,7 +155,8 @@
     // 바깥(clock.html의 링크·주소)에서 인물 주소로 들어오면 늘 관계도에서 엶. 지도 안에서 고른 인물은 보던 보기 그대로(go()는 hashchange 없음)
     const fromParent = window.ROUTE_FROM_PARENT; window.ROUTE_FROM_PARENT = false;
     if (person) {
-      if (fromParent && S.view !== 'map') setView('map');
+      // 그날 밤 보기는 재판 상세를 숨기므로, 뒤로·앞으로 가기로 상세 주소가 와도 관계도로 바꿔 보이게
+      if ((fromParent && S.view !== 'map') || S.view === 'night') setView('map');
       if (person.missingCase) {
         history.replaceState(history.state, '', `#person/${person.id}/${person.caseId}`);
         toast('요청한 사건을 찾지 못해 이 인물의 첫 재판을 표시합니다.');

@@ -1,6 +1,7 @@
 // Reader-facing record of what changed on the site. Add one plain-language line per published change
 // (newest first). The "recently checked trials" list below it is built automatically from lastChecked.
 const SITE_CHANGES = [
+  ['2026-11-29', '코드 점검 반영: 지난 선고 예정을 바꿀 때 상태 배지·메모도 함께 바꾸고, 그날 밤에서 뒤로·앞으로 가기로 재판 상세가 보이게 했으며, 다가오는 선고 줄이 재판부 칸의 시각까지 읽어 시간 순으로 묶이게(세 처음 화면 공용) 했습니다.'],
   ['2026-11-29', '처음 화면의 사진에서 재판을 열 때 첫 화면 위로 상세를 짧게 겹쳐 표시하고, 머리글 메뉴 위치를 고정했습니다.'],
   ['2026-11-29', '점검 반영: 유균혜·이갑준의 혐의를 실제 선고된 공전자기록 위작·행사로 바로잡고, 권성동 직함을 전 국회의원으로, 허석곤·이영팔 메모를 구형 사실만으로 고쳤습니다. 출처 창의 낡은 미수록 안내도 정리했습니다.'],
   ['2026-11-29', '변론이 분리된 종합특검 추가기소 사건을 이시원·임기훈, 최주원·노규호 두 재판으로 나누고, 관계도에서 같은 사건·별도 재판(점선)으로 이었습니다.'],

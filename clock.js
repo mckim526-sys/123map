@@ -146,17 +146,7 @@
     const box = document.getElementById('week'); if (!box) return;
     const kst = new Date(Date.now() + 9 * 3600e3), ymd = d => d.toISOString().slice(0, 10).replace(/-/g, '.');
     const today = ymd(kst), limit = ymd(new Date(kst.getTime() + 6 * 86400e3));
-    const groups = new Map();
-    persons.forEach(p => p.records.forEach(r => (r.stages || []).forEach((s, i) => {
-      const d = ((s[2] || '').match(/\d{4}\.\d{2}\.\d{2}/) || [])[0];
-      if (!d || d < today || !/선고 예정/.test(s[0] || '')) return;
-      const family = i === 1 && /\b2026노648\b/.test(s[1]) ? 'main' : r.family || r.id;
-      const key = [d, family, i].join('|');
-      const g = groups.get(key) || { d, i, r, time: ((s[2] || '').match(/\b\d{1,2}:\d{2}\b/) || [''])[0], court: s[1] || '', people: [] };
-      if (!g.people.some(v => v.p.id === p.id)) g.people.push({ p, r });
-      groups.set(key, g);
-    })));
-    const all = [...groups.values()].sort((a, b) => a.d.localeCompare(b.d) || (a.time || '99').localeCompare(b.time || '99'));
+    const all = window.Upcoming ? Upcoming.groups(persons, today) : []; // 묶음·시각·정렬은 upcoming.js (세 처음 화면 공용)
     if (!all.length) return;
     const near = all.filter(g => g.d <= limit);
     const list = (near.length ? near : all).slice(0, 3), rest = (near.length ? near.length : 0) - list.length;

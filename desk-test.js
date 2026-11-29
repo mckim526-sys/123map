@@ -8,7 +8,6 @@
   const pad = n => String(n).padStart(2, '0');
   const kst = new Date(Date.now() + 9 * 3600e3), ymd = d => d.toISOString().slice(0, 10).replace(/-/g, '.');
   const TODAY = ymd(kst), WEEK_END = ymd(new Date(kst.getTime() + 6 * 86400e3));
-  const dateOf = s => ((s && s[2] || '').match(/\d{4}\.\d{2}\.\d{2}/) || [''])[0];
   const stageName = i => (i === 2 ? '대법원' : i + 1 + '심');
   const md = d => { const [, m, dd] = d.split('.'); return `${+m}.${+dd}`; };
   const href = (p, r) => `#person/${encodeURIComponent(p.id)}${r ? '/' + encodeURIComponent(r.id) : ''}`;
@@ -17,16 +16,8 @@
   const FACE = {yoon: 'clock-yoon.jpg', keon: 'clock-keon.jpg'};
   const photo = p => FACE[p.id] ? 'assets/' + FACE[p.id] : p.photo ? 'assets/' + (p.photoFile || p.id + '.jpg') : '';
 
-  // ── 다가오는 선고: 같은 날 · 같은 사건(family) · 같은 심급은 한 묶음 ──
-  const groups = new Map();
-  persons.forEach(p => p.records.forEach(r => (r.stages || []).forEach((s, i) => {
-    const d = dateOf(s);
-    if (!d || d < TODAY || !/선고 예정/.test(s[0] || '')) return;
-    const key = [d, r.family || r.id, i].join('|');
-    const g = groups.get(key) || {d, i, r, people: []};
-    g.people.push({p, r}); groups.set(key, g);
-  })));
-  const upcoming = [...groups.values()].sort((a, b) => a.d.localeCompare(b.d));
+  // ── 다가오는 선고 ──
+  const upcoming = Upcoming.groups(persons, TODAY); // 묶음(병합 선고 한 줄·같은 사람 한 번)·시각·정렬은 upcoming.js (세 처음 화면 공용)
   $('#count').textContent = persons.length.toLocaleString('ko-KR');
 
   // ── 두 사람 사진: 다음 선고(가장 가까운 '선고 예정') 재판으로 ──
@@ -47,7 +38,7 @@
     <ol>${rows.map(g => {
       const lead = g.people.find(v => v.p.id === 'yoon') || g.people.find(v => v.p.id === 'keon') || g.people[0], n = g.people.length - 1;
       const [y, m, d] = g.d.split('.'), wd = WD[new Date(Date.UTC(+y, +m - 1, +d)).getUTCDay()];
-      return `<li><a class="row" data-enter href="${href(lead.p, lead.r)}"><b>${+m}.${+d} (${wd})</b><span>${esc(lead.p.name)}${n ? ` 외 ${n}명` : ''}</span><small>${esc(g.r.label)} · ${stageName(g.i)} 선고</small></a></li>`;
+      return `<li><a class="row" data-enter href="${href(lead.p, lead.r)}"><b>${+m}.${+d} (${wd})</b><span>${esc(lead.p.name)}${n ? ` 외 ${n}명` : ''}</span><small>${esc(g.r.label)} · ${stageName(g.i)} 선고${g.time ? ` · ${esc(g.time)}` : ''}</small></a></li>`;
     }).join('') || '<li class="none">예정된 선고 없음</li>'}</ol>`;
 
   // ── 전자시계: 2024-12-03 22:27(한국 시간)부터 흐른 시간 ──

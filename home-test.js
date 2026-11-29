@@ -9,8 +9,6 @@
   const pad = n => String(n).padStart(2, '0');
   const kst = new Date(Date.now() + 9 * 3600e3), ymd = d => d.toISOString().slice(0, 10).replace(/-/g, '.');
   const TODAY = ymd(kst), WEEK_END = ymd(new Date(kst.getTime() + 6 * 86400e3));
-  const dateOf = s => ((s && s[2] || '').match(/\d{4}\.\d{2}\.\d{2}/) || [''])[0];
-  const timeOf = s => ((s && s[2] || '').match(/\b\d{1,2}:\d{2}\b/) || [''])[0];
   const stageName = i => (i === 2 ? '대법원' : i + 1 + '심');
   const md = d => { const [, m, dd] = d.split('.'); return `${+m}.${+dd}`; };
   const href = (p, r) => `#person/${encodeURIComponent(p.id)}${r ? '/' + encodeURIComponent(r.id) : ''}`;
@@ -31,17 +29,7 @@
     return SENT.test(v) && !/^(전원 )?무죄/.test(v);
   }))).length;
   // 다가오는 선고: 같은 날 · 같은 사건(family) · 같은 심급의 피고인은 한 묶음
-  const groups = new Map();
-  persons.forEach(p => p.records.forEach(r => (r.stages || []).forEach((s, i) => {
-    const d = dateOf(s);
-    if (!d || d < TODAY || !/선고 예정/.test(s[0] || '')) return;
-    const family = i === 1 && /\b2026노648\b/.test(s[1]) ? 'main' : r.family || r.id;
-    const key = [d, family, i].join('|');
-    const g = groups.get(key) || {d, i, r, time: timeOf(s), people: []};
-    if (!g.people.some(v => v.p.id === p.id)) g.people.push({p, r});
-    groups.set(key, g);
-  })));
-  const upcoming = [...groups.values()].sort((a, b) => a.d.localeCompare(b.d) || (a.time || '99').localeCompare(b.time || '99'));
+  const upcoming = Upcoming.groups(persons, TODAY); // 묶음·시각·정렬은 upcoming.js (세 처음 화면 공용)
 
   // ── 가운데 문구 시안 ── {n}: 피고인 수 · {d}: 계엄 후 날수. 주소 ?c=1~4 또는 아래 가운데 버튼으로 바꿔 봄
   const DAYS = Math.floor((Date.now() - new Date('2024-12-03T22:27:00+09:00')) / 86400e3);

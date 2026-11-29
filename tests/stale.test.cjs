@@ -1,0 +1,78 @@
+// stale.js(지난 '예정'을 화면에서 바꿈)와 upcoming.js(다가오는 선고 묶음)를 고정 날짜·가짜 데이터로 시험
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('fs');
+const path = require('path');
+const vm = require('vm');
+const root = path.join(__dirname, '..');
+
+// 한국 시간 2026-12-06 12:00으로 고정한 실행 환경
+function run(file, persons, kst = '2026-12-06T12:00:00+09:00') {
+  const fixed = Date.parse(kst);
+  class FixedDate extends Date { constructor(...a) { super(...(a.length ? a : [fixed])); } static now() { return fixed; } }
+  const ctx = {persons, Date: FixedDate, window: {}};
+  vm.createContext(ctx);
+  vm.runInContext(fs.readFileSync(path.join(root, file), 'utf8'), ctx);
+  return ctx;
+}
+const rec = over => Object.assign({id: 'r1', status: '', note: '', stages: [['판단 전', '', ''], ['판단 전', '', ''], ['판단 전', '', '']]}, over);
+
+test('stale.js: past scheduled stage also updates status badge, progress and note of the same date', () => {
+  const r = rec({
+    status: '항소심 결심 · 12월 4일 선고 예정',
+    note: '항소심은 12월 4일 오후 3시 선고 예정입니다.',
+    progress: {stage: 2, phase: 'ongoing', label: '2심 · 선고 예정'},
+    stages: [['징역 30년', '서울중앙지법', '2026.06.12'], ['선고 예정', '서울고법 형사1부', '2026.12.04 15:00 예정'], ['판단 전', '', '']],
+  });
+  run('stale.js', [{id: 'a', records: [r]}]);
+  assert.equal(r.stages[1][0], '선고 결과 확인 중');
+  assert.equal(r.stages[1][2], '2026.12.04 15:00');
+  assert.equal(r.status, '항소심 결심 · 12월 4일 선고 결과 확인 중');
+  assert.equal(r.note, '항소심은 12월 4일 오후 3시 선고 예정이었습니다.');
+  assert.equal(r.progress.label, '2심 · 선고 결과 확인 중');
+});
+
+test('stale.js: today and future schedules stay; another month with the same day is untouched', () => {
+  const r = rec({
+    status: '1심 공판 진행 · 12월 6일 결심공판 예정, 11월 4일 증인신문',
+    note: '11월 4일 공판이 열렸고 12월 24일 선고 예정입니다.',
+    stages: [['결심공판 예정', '서울중앙지법', '2026.12.06 예정'], ['판단 전', '', ''], ['판단 전', '', '']],
+    next: [['공판 예정', '서울중앙지법', '2026.12.24 예정']],
+  });
+  run('stale.js', [{id: 'a', records: [r]}]);
+  assert.equal(r.stages[0][0], '결심공판 예정');            // 오늘 일정은 그대로
+  assert.equal(r.status, '1심 공판 진행 · 12월 6일 결심공판 예정, 11월 4일 증인신문');
+  assert.equal(r.note, '11월 4일 공판이 열렸고 12월 24일 선고 예정입니다.');
+});
+
+test("stale.js: '1월 2일' inside '11월 2일' is not treated as the same date", () => {
+  const r = rec({
+    status: '1심 · 11월 2일 공판준비기일 예정',
+    stages: [['선고 예정', '서울중앙지법', '2026.01.02 예정'], ['판단 전', '', ''], ['판단 전', '', '']],
+  });
+  run('stale.js', [{id: 'a', records: [r]}]);
+  assert.equal(r.stages[0][0], '선고 결과 확인 중');
+  assert.equal(r.status, '1심 · 11월 2일 공판준비기일 예정');
+});
+
+test('upcoming.js: merged appeal (2026노648) is one row, people are unique, times come from the court field and sort by minutes', () => {
+  const stage = (court, date) => [['무기징역', '서울중앙지법', '2026.02.19'], ['선고 예정', court, date], ['판단 전', '', '']];
+  const persons = [
+    {id: 'yoon', records: [{id: 'main', family: 'main', label: '내란 본류', stages: stage('서울고법 형사12-1부 · 2026노648', '2027.01.26 예정')}]},
+    {id: 'kim', records: [
+      {id: 'main-k', family: 'main', label: '내란 본류', stages: stage('서울고법 형사12-1부 · 2026노648', '2027.01.26 예정')},
+      {id: 'phone', family: 'phone', label: '비화폰', stages: stage('서울고법 형사12-1부 · 2026노648', '2027.01.26 예정')},
+    ]},
+    {id: 'a', records: [{id: 'x', family: 'x', label: '오후 사건', stages: [['선고 예정', '서울중앙지법 형사합의37-1부 · 15:00', '2027.01.20 예정'], ['판단 전', '', ''], ['판단 전', '', '']]}]},
+    {id: 'b', records: [{id: 'y', family: 'y', label: '오전 사건', stages: [['선고 예정', '대법원 2부 · 오전 10시 15분', '2027.01.20 예정'], ['판단 전', '', ''], ['판단 전', '', '']]}]},
+    {id: 'c', records: [{id: 'z', family: 'z', label: '이른 사건', stages: [['선고 예정', '서울중앙지법 · 2025고합1506', '2027.01.20 9:30 예정'], ['판단 전', '', ''], ['판단 전', '', '']]}]},
+  ];
+  const ctx = run('upcoming.js', persons);
+  const g = ctx.window.Upcoming.groups(persons, '2026.12.06');
+  const jan26 = g.filter(x => x.d === '2027.01.26');
+  assert.equal(jan26.length, 1);
+  assert.deepEqual(Array.from(jan26[0].people, v => v.p.id), ['yoon', 'kim']);
+  const jan20 = g.filter(x => x.d === '2027.01.20');
+  assert.deepEqual(Array.from(jan20, x => x.r.label), ['이른 사건', '오전 사건', '오후 사건']);
+  assert.deepEqual(Array.from(jan20, x => x.time), ['9:30', '오전 10시 15분', '15:00']);
+});
