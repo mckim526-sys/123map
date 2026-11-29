@@ -89,6 +89,8 @@
     const showApp = app && !openingCase;
     document.body.classList.toggle('in-app', showApp);
     document.body.classList.toggle('is-opening-case', !!openingCase);
+    // 누른 사진에 '여는 중' 표시 (느린 회선에서 눌렸는지 알 수 있게)
+    document.querySelectorAll('.fig[data-enter]').forEach(f => f.classList.toggle('is-opening', !!openingCase && f.getAttribute('href') === openingCase.href));
     frame.hidden = !showApp && !openingCase?.animation;
     tools.hidden = !showApp;
     showLoading(app);
@@ -237,7 +239,14 @@
   document.addEventListener('click', e => {
     const a = e.target.closest('a.case-head, a[data-enter]');
     if (!a || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button) return;
-    if (entering || openingCase) { e.preventDefault(); return; }
+    if (entering) { e.preventDefault(); return; }
+    if (openingCase) {
+      // 재판을 여는 동안(느린 회선) 다른 사진을 누르면 그 재판으로 바꾸고, 선고 줄 등 다른 링크는 여는 중이던 것을 그만두고 그 주소로
+      const href = a.getAttribute('href');
+      if (href === openingCase.href) { e.preventDefault(); return; }
+      if (a.matches('.clock-home .fig[data-enter]')) { e.preventDefault(); openingCase.animation?.cancel(); openingCase = { href }; location.hash = href; return; }
+      openingCase.animation?.cancel(); openingCase = null;
+    }
     if (isApp(location.hash)) return;
     const href = a.getAttribute('href');
     if (e.detail === 0) pendingDetailFocus = href;

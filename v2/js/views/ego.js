@@ -95,7 +95,7 @@ const EgoView = (() => {
       return `<section class="ego-card${on ? ' is-active' : ''}">
         <button class="ego-card__head" data-id="${esc(center.id)}" data-case-link="${esc(r.id)}" aria-label="${esc(c.label)} 재판 상세 보기">
           <span><b>${esc(c.label)}</b><span class="caption">${esc(r.agency)} · ${esc(r.status)}</span></span>
-          <span class="ego-card__n">${c.total ? `${c.total}명` : '단독'}</span><i aria-hidden="true">›</i>
+          <span class="ego-card__n">${c.total ? `함께 ${c.total}명` : '단독'}</span><i aria-hidden="true">›</i>
         </button>${body}</section>`;
     };
     const otherCard = others.length ? `<section class="ego-card">
@@ -158,7 +158,7 @@ const EgoView = (() => {
         const stack = g.rows.slice(0, 4).map(v => avatar(v.p, 'ava--sm')).join('');
         const rows = g.rows.map(({ p, r }) => caseRow(S, p, r, { searching })).join('');
         return `<details class="ego-case" data-case-key="${esc(g.key)}"${openCases.has(g.key) ? ' open' : ''}>
-          <summary${searching ? ' data-search-result' : ''}><span class="ego-case__stack">${stack}</span><span class="ego-case__txt"><b>${esc(g.label)}</b><span class="caption">${g.rows.length === 1 ? '단독' : `${g.rows.length}명`}</span></span><i aria-hidden="true">›</i></summary>
+          <summary${searching ? ' data-search-result' : ''}><span class="ego-case__stack">${stack}</span><span class="ego-case__txt"><b>${esc(g.label)}</b><span class="caption">${g.rows.length === 1 ? '단독' : `피고인 ${g.rows.length}명`}</span></span><i aria-hidden="true">›</i></summary>
           <div class="ego-case__rows">${rows}</div></details>`;
       }).join('');
     }).join('');

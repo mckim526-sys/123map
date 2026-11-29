@@ -25,9 +25,10 @@
     past.forEach(([d]) => {
       const [, m, dd] = d.split('.'), md = `${+m}월 ${+dd}일`;
       // 앞 숫자에 붙은 경우(11월 2일 안의 '1월 2일')는 건너뜀 · 문장·조각 경계(·, ,) 안에서만
-      const inBadge = new RegExp(`(?<!\\d)${md}([^·,]*?)\\s*예정`, 'g');
-      if (typeof r.status === 'string') r.status = r.status.replace(inBadge, (all, mid) => after(mid, md));
-      if (typeof r.note === 'string') r.note = r.note.replace(new RegExp(`(?<!\\d)(${md}[^.]*?)예정입니다`, 'g'), '$1예정이었습니다');
+      // (옛 아이폰 사파리가 모르는 정규식 뒤보기 대신 앞 글자를 그룹으로 잡아 그대로 되돌려 씀)
+      const inBadge = new RegExp(`(^|\\D)${md}([^·,]*?)\\s*예정`, 'g');
+      if (typeof r.status === 'string') r.status = r.status.replace(inBadge, (all, pre, mid) => pre + after(mid, md));
+      if (typeof r.note === 'string') r.note = r.note.replace(new RegExp(`(^|\\D)(${md}[^.]*?)예정입니다`, 'g'), '$1$2예정이었습니다');
     });
     // 진행 표시: 바뀐 심급과 같은 단계의 '…예정'
     const pr = r.progress;

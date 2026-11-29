@@ -156,7 +156,11 @@ const TimelineView = (() => {
   function calendarHtml(events, modes = '') {
     const months = [...new Set(events.map(e => e.ymd.slice(0, 7)))].sort();
     const selId = sel?.id || null;
-    if (!cal.query && selId !== cal.selId) { cal.month = null; cal.day = null; }
+    if (!cal.query && selId !== cal.selId) {
+      // 사람을 골랐을 때 보던 달에 그 사람 일정이 있거나, 선택을 해제했으면 보던 달·날짜를 그대로 (그날 일정에서 사람을 눌러도 달이 바뀌지 않게)
+      const keep = cal.month && (!selId || events.some(e => e.ymd.startsWith(cal.month) && mine(e)));
+      if (!keep) { cal.month = null; cal.day = null; }
+    }
     cal.selId = selId;
     if (!cal.month) cal.month = pickMonth(events, months);
     const today = todaySeoul();
@@ -186,6 +190,9 @@ const TimelineView = (() => {
     const next = i >= 0 ? months[i + 1] : months.find(x => x > cal.month);
     const dayOn = cal.day && cal.day.startsWith(cal.month);
     const shown = dayOn ? (byDay.get(cal.day) || []) : [...byDay.values()].flat().sort(ascending);
+    // 이번 달 전체: 오늘 이후 일정을 먼저(가까운 순), 지난 일정은 아래 '이 달 지난 일정'에 최근 순 — 처음 들어오면 지난 일정부터 보이던 문제
+    const thisMonth = !dayOn && cal.month === today.slice(0, 7);
+    const ahead = thisMonth ? shown.filter(e => e.ymd >= today) : shown, behind = thisMonth ? shown.filter(e => e.ymd < today).sort(recent) : [];
     const years = [...new Set(months.map(x => x.slice(0, 4)))];
     return `
       <div class="cal-nav">
@@ -199,8 +206,10 @@ const TimelineView = (() => {
         `<button data-tl-month="${x}" class="${x === cal.month ? 'is-active' : ''}">${Number(x.slice(5))}월</button>`).join('')}`).join('')}</div>
       <div class="cal-grid" role="group" aria-label="${monthName(cal.month)} 달력">${[...WEEK].map((w, k) => `<span class="cal-wd ${k === 0 ? 'is-sun' : ''}">${w}</span>`).join('')}${cells.join('')}</div>
       <p class="cal-legend"><span class="kind kind--guilty">유죄</span><span class="kind kind--mixed">일부 유죄</span><span class="kind kind--acquit">무죄·공소기각</span><span class="kind kind--final">확정</span><span class="kind kind--upcoming">예정</span></p>
-      <h3 class="section-title tl-section cal-day-head" id="tl-day">${dayOn ? `${Number(cal.day.slice(5, 7))}월 ${Number(cal.day.slice(8))}일` : `${Number(cal.month.slice(5))}월 전체`}<small>${shown.length}건${dayOn ? ' · <button class="link-btn" data-tl-day="">이 달 전체 보기</button>' : ''}</small></h3>
-      ${shown.length ? shown.map(card).join('') : `<p class="empty">${cal.query ? '이 달에는 검색 조건에 맞는 재판 일정이 없습니다.' : '이 달에는 기록된 재판 일정이 없습니다.'}</p>`}`;
+      <h3 class="section-title tl-section cal-day-head" id="tl-day">${dayOn ? `${Number(cal.day.slice(5, 7))}월 ${Number(cal.day.slice(8))}일` : thisMonth ? `${Number(cal.month.slice(5))}월 · 오늘부터` : `${Number(cal.month.slice(5))}월 전체`}<small>${thisMonth ? `${ahead.length}건 · 이 달 ${shown.length}건` : `${shown.length}건`}${dayOn ? ' · <button class="link-btn" data-tl-day="">이 달 전체 보기</button>' : ''}</small></h3>
+      ${!shown.length ? `<p class="empty">${cal.query ? '이 달에는 검색 조건에 맞는 재판 일정이 없습니다.' : '이 달에는 기록된 재판 일정이 없습니다.'}</p>`
+        : thisMonth ? `${ahead.length ? ahead.map(card).join('') : '<p class="empty">이 달에 남은 재판 일정이 없습니다.</p>'}${behind.length ? `<h4 class="tl-month">이 달 지난 일정<small>${behind.length}건 · 최근 순</small></h4>${behind.map(card).join('')}` : ''}`
+        : shown.map(card).join('')}`;
   }
 
   function listHtml(events) {

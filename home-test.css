@@ -88,7 +88,7 @@ body.fx-entering .app-frame { clip-path: circle(0 at 50% 50%); }
 .stat dt { margin-top: 4px; font-size: var(--fs-caption); letter-spacing: .18em; color: #ffffff8c; }
 .stat--next dd { color: var(--mh-gold); }
 .stat__link { text-decoration: none; }
-.stat__link::after { content: ''; position: absolute; inset: -6px -10px; border-radius: var(--r-md); }
+.stat__link::after { content: ''; position: absolute; inset: -10px -10px; border-radius: var(--r-md); }
 .stat--next:hover dt { color: #fff; }
 
 /* 두 사람 카드: 가장 앞 층(마우스를 따라 가장 크게 움직임). 살짝 기운 흑백 사진,
@@ -150,14 +150,14 @@ body.copy-days .since { display: none; } /* 제목이 '그날 밤 이후 N일'�
 @keyframes mh-drift { from { translate: -1.2% -.8% 0; } to { translate: 1.2% .8% 0; } }
 
 /* 낮은 화면: 이번 주 법정은 두 줄, 흐른 시간은 작게 — 스크롤 없이 한 화면 */
-@media (min-width: 761px) and (max-height: 760px) {
+@media (min-width: 761px) and (max-height: 760px), (orientation: landscape) and (max-height: 480px) {
   .week li:nth-child(n+3) { display: none; }
   .week__row { padding: 7px 0; }
   .since__time b { font-size: 26px; }
   .since__time .hms { font-size: 15px; }
 }
 /* 아주 낮은 화면(가로로 눕힌 휴대폰 등): 제목 묶음은 왼쪽, 이번 주 법정은 오른쪽 아래, 문구 시안은 오른쪽 위. 흐른 시간은 머리글로 */
-@media (min-width: 761px) and (max-height: 480px) {
+@media (min-width: 761px) and (max-height: 480px), (orientation: landscape) and (max-height: 480px) {
   .wrap { padding: 56px 16px 12px 24px; place-items: center start; }
   .hero__lead, .since { display: none; }
   .week { right: 16px; bottom: 12px; width: 260px; }
@@ -165,12 +165,15 @@ body.copy-days .since { display: none; } /* 제목이 '그날 밤 이후 N일'�
   .copy-switch { left: auto; right: 16px; top: 64px; bottom: auto; translate: none; }
   .copy-switch span { display: none; }
 }
+/* 가장 작은 가로 휴대폰(폭 640 이하): 문구 시안 단추와 숫자 줄을 숨겨 카드·이번 주 법정과 겹치지 않게 */
+@media (orientation: landscape) and (max-height: 480px) and (max-width: 640px) { .copy-switch, .hero__stats { display: none; } }
 /* 중간 폭: 카드를 조금 작게 */
 @media (max-width: 1100px) { :root { --mh-card-w: clamp(110px, min(15vw, 25svh), 170px); } }
 
 /* 좁은 화면: 한 화면 안에 위에서 아래로 — 제목 → 두 카드 나란히 → 문장 → 숫자 → 이번 주 법정 → [흐른 시간 | 문구 시안]
    크기는 화면 높이(svh)에 맞춰 줄어듦. 낮은 휴대폰은 이번 주 법정 두 줄 */
-@media (max-width: 760px) {
+/* 가로로 눕힌 휴대폰(높이 480px 이하)은 아래 세로 배치 대신 위의 '아주 낮은 화면' 배치를 씀 (2026-11-29 모바일 점검) */
+@media (max-width: 760px) and (orientation: portrait), (max-width: 760px) and (min-height: 481px) {
   :root { --mh-title: clamp(30px, min(12vw, 6.4svh), 56px); --mh-card-w: min(42vw, 20svh); }
   .appbar__inner { padding: 0 var(--gutter); gap: var(--sp-2); }
   .appbar__clock .brand-logo { height: 16px; margin: 0; }

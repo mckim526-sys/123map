@@ -72,6 +72,7 @@ body.picked .backdrop { opacity: .14; }
 .week__head h2 { margin: 0; font-size: var(--fs-label); line-height: var(--lh-label); font-weight: var(--fw-bold); letter-spacing: .02em; color: var(--text-secondary); }
 .week__head h2 small { margin-left: var(--sp-2); font-size: var(--fs-caption); font-weight: var(--fw-regular); color: var(--text-tertiary); }
 .week__head a, .week__more a { font-size: var(--fs-caption); color: var(--text-tertiary); text-decoration: none; transition: color var(--motion); }
+.week__head a { display: inline-block; padding-block: var(--sp-2); margin-block: calc(-1 * var(--sp-2)); } /* 누르는 영역만 위아래로 */
 .week__head a:hover, .week__more a:hover { color: var(--text-primary); }
 .week ol { list-style: none; margin: 0; padding: 0; }
 .week li { border-bottom: 1px solid var(--border-default); }
@@ -334,3 +335,18 @@ body.fx-entering .app-frame { clip-path: circle(0 at 50% 50%); }
 @media (max-width: 400px) { .appbar__nav .nav-home { display: none; } }
 @media (max-width: 340px) { .appbar__nav .nav-pre { display: none; } }
 @media (max-width: 760px) { .clock-home .appbar__tools[hidden] { display: none; } } /* 처음 화면에서 안 보이는 출처 버튼이 탭 자리를 차지하지 않게 */
+/* 휴대폰·좁은 화면(위아래로 쌓는 배치): 첫 화면에 두 사람 사진이 보이게 '다가오는 선고'를 사진 아래로 (2026-11-29 모바일 점검)
+   .hero를 상자 없이(display: contents) 풀어 그 안의 시간·문장·선고 줄과 사진(.stage)의 순서를 바꿈. 어두운 바탕 토큰은 그대로 물려받음 */
+@media (max-width: 900px) {
+  .clock-home:not(.picked) .wrap { display: flex; flex-direction: column; align-items: stretch; gap: 0; }
+  .clock-home:not(.picked) .hero { display: contents; }
+  .clock-home:not(.picked) .stage { order: 1; margin-top: var(--sp-8); }
+  .clock-home:not(.picked) .week { order: 2; }
+}
+/* 사진을 누른 뒤 재판을 여는 동안(느린 회선): 누른 사진에 '여는 중', 다른 사진은 옅게 */
+.fig.is-opening .fig-img { filter: grayscale(1) brightness(.62); }
+.fig.is-opening .fig-photo::after { content: '재판을 여는 중'; position: absolute; left: 50%; bottom: var(--sp-3); translate: -50% 0; padding: var(--sp-1) var(--sp-3); border-radius: var(--r-pill);
+  background: #000000c0; color: #fff; font-size: var(--fs-caption); font-weight: var(--fw-bold); white-space: nowrap; animation: opening-pulse 1.2s ease-in-out infinite; }
+.clock-home.is-opening-case .fig[data-enter]:not(.is-opening) .fig-photo { filter: brightness(.55); } /* (.fig 등장 애니메이션이 opacity를 붙잡고 있어 filter로) */
+@keyframes opening-pulse { 50% { opacity: .55; } }
+@media (prefers-reduced-motion: reduce) { .fig.is-opening .fig-photo::after { animation: none; } }

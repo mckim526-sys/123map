@@ -2,11 +2,11 @@
 (function boot() {
   const cfg = window.APP_CONFIG;
   const modules = ['js/util.js', 'js/model.js', 'js/layout.js', 'js/progress.js',
-    'js/views/map.js', 'js/views/detail.js', 'js/views/list.js', 'js/views/timeline.js', 'js/views/night.js',
+    'js/views/map.js', 'js/terms.js', 'js/views/detail.js', 'js/views/list.js', 'js/views/timeline.js', 'js/views/night.js',
     'js/views/ego.js', 'js/views/dialogs.js'];
 
   // 파일을 고치면 VERSION을 올려 브라우저 캐시를 무효화
-  const VERSION = '20261130-1400';
+  const VERSION = '20261130-1500';
   const mainUrl = `js/main.js?v=${VERSION}`;
   const load = src => new Promise((resolve, reject) => {
     const s = document.createElement('script');

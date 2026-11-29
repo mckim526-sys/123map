@@ -197,8 +197,10 @@
     if (S.agency !== 'all' && rec.agency !== S.agency) { S.agency = rec.agency; setAgencyChips(); }
     if ($('#compareDialog').open) $('#compareDialog').close();
     S.caseId = rec.id; S.detailOpen = true; S.intro = false;
-    if (S.openFull) S.sheet = 'full'; // 바깥에서 들어온 재판은 전체 높이
-    else if (!document.body.classList.contains('has-detail')) S.sheet = 'half'; // 처음 열 때는 반 높이
+    const opening = !document.body.classList.contains('has-detail');
+    // 바깥에서 들어온 재판, 가로로 눕힌 휴대폰(높이 500 미만 — 반 높이면 위아래 모두 좁음)은 전체 높이. 그 밖에 처음 열 때는 반 높이
+    if (S.openFull || (opening && isMobile() && innerHeight < 500)) S.sheet = 'full';
+    else if (opening) S.sheet = 'half';
     S.openFull = false;
     document.body.classList.add('has-detail');
     setSheet(S.sheet);
@@ -375,6 +377,20 @@
     if (EgoView.trail().join() !== trail.join()) { EgoView.setTrail(trail); render(); }
   });
 
+  // 지금 보는 재판 주소 공유: 휴대폰은 공유 창(카카오톡 등), 없으면 주소 복사. 주소는 처음 화면 기준(clock.html#person/…)
+  async function shareCase() {
+    const p = Model.get(S.selected), rec = p && p.records.find(r => r.id === S.caseId);
+    if (!rec) return;
+    let url = new URL('../clock.html' + location.hash, location.href).href;
+    try { if (window.top !== window) url = window.top.location.href; } catch {}
+    const title = `${p.name} · ${rec.title} — MBC 12·3 재판 지도`;
+    if (navigator.share) {
+      try { await navigator.share({ title, url }); return; } catch (err) { if (err && err.name === 'AbortError') return; }
+    }
+    try { await navigator.clipboard.writeText(url); toast('이 재판 주소를 복사했습니다'); }
+    catch { toast(`주소: ${url}`); }
+  }
+
   // ── 클릭 위임 ──
   document.addEventListener('click', e => {
     const t = e.target;
@@ -394,6 +410,7 @@
     }
     if (t.closest('[data-intro-skip]')) { history.pushState(null, '', '#map'); return applyRoute(); }
     if (t.closest('[data-close-detail]') || t.closest('#sheetBackdrop')) return closeDetail();
+    if (t.closest('[data-share]')) return shareCase();
     const edge = t.closest('[data-edge]');
     if (edge) return openLink(edge.dataset.from, edge.dataset.to);
     // 두 번 누르면 취소: 이미 고른 사건(뱃지·탭)을 다시 누르면 사건 강조 해제
@@ -501,7 +518,7 @@
       const controls = $$('a[href],button,summary,[tabindex]', detailPanel)
         .filter(el => !el.disabled && el.tabIndex >= 0 && el.getClientRects().length);
       const [first] = controls;
-      const last = controls.at(-1);
+      const last = controls[controls.length - 1]; // .at()은 옛 아이폰 사파리(15.4 미만)에 없음
       const active = document.activeElement;
       if (first && (e.shiftKey ? active === first : active === last)) {
         e.preventDefault();

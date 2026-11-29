@@ -112,7 +112,7 @@ const DetailView = (() => {
     const dateTime = when.match(/\b\d{1,2}:\d{2}\b/)?.[0];
     const courtParts = (court || '').split(/\s*·\s*/).filter(Boolean);
     // 오래된 기록에서는 공판 시간이 재판부 뒤에 적혀 있을 수 있습니다.
-    const last = courtParts.at(-1) || '';
+    const last = courtParts[courtParts.length - 1] || ''; // .at()은 옛 아이폰 사파리(15.4 미만)에 없음
     const courtTime = /^\d{1,2}:\d{2}$/.test(last) && (!dateTime || dateTime === last) ? courtParts.pop() : '';
     const dateLabel = [when.replace(/\s*예정$/, ''), !dateTime && courtTime].filter(Boolean).join(' ');
     const event = [stage && !label.startsWith(stage) ? stage : '', label,
@@ -209,11 +209,31 @@ const DetailView = (() => {
       }).join('')}</ul>
     </section>`;
   }
+  // 상태 배지: 날짜('M월 D일')가 없으면 그 재판의 가장 가까운 예정 일정을 붙여 기록마다 같은 모양으로
+  function statusWithDate(person, record) {
+    const status = String(record.status || '');
+    if (/\d{1,2}월\s*\d{1,2}일/.test(status)) return status;
+    const x = upcoming(person).find(u => u.r.id === record.id);
+    if (!x) return status;
+    const [, m, d] = x.d.split('.').map(Number);
+    return `${status ? status + ' · ' : ''}${m}월 ${d}일 ${x.kind} 예정`;
+  }
   // 사건 칩에 붙일 선고 날짜 (오늘 이후 '선고 예정'이 있는 사건만)
   function dueOf(person) {
     const due = {};
     upcoming(person).forEach(x => { if (/선고/.test(x.kind) && !due[x.r.id]) due[x.r.id] = `${dayLabel(x.d).replace(/\(.\)$/, '')} 선고`; });
     return due;
+  }
+
+  // 이 재판에 나온 법률 용어 풀이 (terms.js) — 접어 두고 누르면 펼침
+  function termBox(record) {
+    const found = typeof termsIn === 'function' ? termsIn(record) : [];
+    if (!found.length) return '';
+    return `<details class="detail-terms">
+      <summary>이 재판에 나온 용어<small>${found.length}개 · ${esc(found.slice(0, 3).map(t => t[0]).join(' · '))}${found.length > 3 ? ' …' : ''}</small></summary>
+      <dl>${found.map(([k, , d]) => `<dt>${esc(k)}</dt><dd>${esc(d)}</dd>`).join('')}</dl>
+      <p class="caption">이해를 돕는 쉬운 풀이입니다. 정확한 법적 의미는 법령과 판결문을 따릅니다.</p>
+    </details>`;
   }
 
   const profile = (person, record) => `
@@ -265,7 +285,7 @@ const DetailView = (() => {
         <p class="eyebrow">${esc(record.agency)}</p>
         <h3 class="case-card__title">${esc(record.title)}</h3>
         <div class="case-card__meta">
-          <span class="badge">${esc(record.status)}</span>
+          <span class="badge">${esc(statusWithDate(person, record))}</span>
           ${record.lastChecked ? `<span class="caption">정보 확인 ${esc(record.lastChecked)}</span>` : ''}
         </div>
         ${verdictTimeline(record)}
@@ -275,6 +295,7 @@ const DetailView = (() => {
       ${section('혐의별 판단', `${record.charges.length}건 · 눌러서 펼치기`, 'charges')}
       <div class="stack">${chargeList(record)}</div>
       ${record.note ? `<p class="callout">${esc(record.note)}</p>` : ''}
+      ${termBox(record)}
       ${people.length ? `<div class="detail-people">${section('연결된 인물', `${people.length}명 · 누르면 그 사람 재판`, 'people') + expandableList(people, 7, '명', 'person-chips')}</div>` : ''}
       ${section('관련 보도', `MBC · ${news.length}건`, 'news')}
       ${news.length ? expandableList(news.map(newsCard), 5, '건', 'news-list') : '<p class="caption">연결할 보도를 확인하고 있습니다.</p>'}
@@ -299,7 +320,8 @@ const DetailView = (() => {
       <div class="detail__bar">
         <button class="sheet-handle" data-sheet-toggle aria-label="상세 크게 보기 / 작게 보기" aria-expanded="${document.body.classList.contains('sheet-full')}"><i></i></button>
         <div class="detail__bar-row">
-          <span class="detail__bar-title">재판 기록 · ${esc(person.name)}</span>
+          <span class="detail__bar-title" data-sheet-toggle>재판 기록 · ${esc(person.name)}</span>
+          <button class="icon-btn icon-btn--share" data-share aria-label="이 재판 주소 공유"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 12.5V3.5M6.5 7 10 3.5 13.5 7M5 10.5v5.5h10v-5.5"/></svg></button>
           <button class="icon-btn" data-close-detail aria-label="재판 상세 닫기">×</button>
         </div>
         ${nav(person, record, agency)}
