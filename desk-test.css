@@ -43,7 +43,7 @@ body.in-app .wrap, body.in-app .backdrop { display: none; }
 .app-loading { position: fixed; z-index: 3; top: 56px; left: 0; right: 0; bottom: 0; display: grid; place-items: center; background: var(--bg-page); color: var(--text-secondary); pointer-events: none; animation: dk-fade .2s .3s both; }
 .app-loading[hidden] { display: none; }
 .fx-ghost { position: fixed; z-index: calc(var(--z-sheet) - 1); margin: 0; object-fit: cover; border-radius: var(--r-md); pointer-events: none; transform-origin: 50% 50%; will-change: transform, opacity; }
-body.fx-entering .app-frame { clip-path: circle(0 at 50% 50%); }
+/* 전환 중에는 지도 위를 막(.reveal-cover)이 덮음 — iframe에는 clip-path를 걸지 않음(휴대폰 사파리 상세 먹통 방지, 2026-11-29) */
 
 /* ── 책상 (배경, 누를 수 없음) ── */
 .desk { position: fixed; z-index: 0; inset: 0; overflow: hidden; pointer-events: none;
@@ -201,3 +201,6 @@ body.fx-entering .app-frame { clip-path: circle(0 at 50% 50%); }
   body.in-app .appbar__nav a[aria-current="page"] { padding: 0 var(--sp-1); }
   .appbar__tools { gap: 2px; }
 }
+.reveal-cover { position: fixed; z-index: 3; pointer-events: none; overflow: hidden; background: var(--bg-hero, #0c0c0d); } /* 지도를 여는 동안 지도 위를 덮었다 걷는 막 (iframe 자체는 움직이지 않음, 2026-11-29) */
+.reveal-cover.is-holed { background: none; }
+.reveal-hole { position: absolute; width: 0; height: 0; border-radius: 50%; transform: translate(-50%, -50%); box-shadow: 0 0 0 300vmax var(--bg-hero, #0c0c0d); }

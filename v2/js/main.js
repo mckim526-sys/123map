@@ -245,7 +245,7 @@
       detailPanel.setAttribute('role', 'dialog');
       detailPanel.setAttribute('aria-modal', 'true');
       detailPanel.setAttribute('aria-label', '재판 상세');
-      if (!detailPanel.contains(document.activeElement) && !$('dialog[open]')) $('.sheet-handle', detailPanel)?.focus();
+      if (!detailPanel.contains(document.activeElement) && !$('dialog[open]')) $('.sheet-handle', detailPanel)?.focus({ preventScroll: true });
     } else {
       for (const attr of ['role', 'aria-modal']) detailPanel.removeAttribute(attr); // 이름(aria-label '재판 상세')은 늘 둠 (index.html)
     }

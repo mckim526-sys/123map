@@ -18,7 +18,8 @@
 
   function showLoading(app) {
     const ready = !!frame.dataset.ready;
-    frame.inert = !app || !ready || !!openingCase;
+    // 지도 iframe에는 inert를 켜고 끄지 않음 — 휴대폰 사파리에서 iframe의 inert를 풀어도 안쪽 상세가 손가락을 받지 않는 일이 있어
+    // (숨길 때는 [hidden] = visibility:hidden, 불러오는 동안은 안내 막(.app-loading)이 지도 자리를 덮음)
     loading.hidden = !app || ready;
     loading.classList.toggle('app-loading--failed', failed);
     const message = failed ? '재판 지도를 불러오지 못했습니다.' : openingCase ? '재판을 여는 중' : '재판 지도를 불러오는 중';
@@ -190,19 +191,35 @@
       .map(el => el.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: el === wrap ? 'scale(.985)' : 'none' }], { duration: FADE_MS, easing: EASE, fill: 'forwards' }).finished);
     // 짧은 페이드와 재판 화면 로딩을 함께 진행합니다.
     await new Promise(resolve => requestAnimationFrame(resolve));
+    // 지도 iframe 자체에는 clip-path·애니메이션을 걸지 않음(휴대폰에서 상세가 스크롤되지 않는 '먹통' 방지) — 지도 자리를 덮은 막을 나중에 걷음
+    const fr0 = frame.getBoundingClientRect();
+    const cover = document.createElement('div');
+    cover.className = 'reveal-cover';
+    cover.setAttribute('aria-hidden', 'true');
+    Object.assign(cover.style, { left: fr0.left + 'px', top: fr0.top + 'px', width: fr0.width + 'px', height: fr0.height + 'px' });
+    document.body.appendChild(cover);
+    const dropCover = () => cover.isConnected && cover.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 160, easing: 'ease-out' }).finished.then(() => cover.remove(), () => cover.remove());
     document.body.classList.add('fx-entering');
     try { frame.contentWindow.MAP_SKIP_ANIM = true; } catch {}
     location.hash = href;
     await Promise.all(fades);
-    if (!frame.dataset.ready || location.hash !== href) return;
+    if (!frame.dataset.ready || location.hash !== href) { dropCover(); return; }
     const target = portraitRect(id);
     const fr = frame.getBoundingClientRect();
     const cx = target ? target.left + fr.left + target.width / 2 : innerWidth / 2;
     const cy = target ? target.top + fr.top + target.height / 2 : fr.top + fr.height / 2;
     const ox = cx - fr.left, oy = cy - fr.top, R = Math.hypot(Math.max(ox, fr.width - ox), Math.max(oy, fr.height - oy));
     document.body.classList.remove('fx-entering');
-    const reveal = frame.animate([{ clipPath: `circle(0px at ${ox}px ${oy}px)` }, { clipPath: `circle(${R}px at ${ox}px ${oy}px)` }],
-      { duration: REVEAL_MS, easing: 'cubic-bezier(.2, .8, .2, 1)' });
+    // 덮은 막을 그 사람 자리에서 원으로 열어 걷음 (원래 지도에 걸던 원형 열림을 막에 거꾸로 — 막에는 가운데가 빈 원)
+    //  막 안의 둥근 구멍(.reveal-hole, 큰 그림자로 둘레를 칠함)을 0에서 지도 전체 크기로 키움
+    const hole = document.createElement('i');
+    hole.className = 'reveal-hole';
+    Object.assign(hole.style, { left: ox + 'px', top: oy + 'px' });
+    cover.classList.add('is-holed');
+    cover.appendChild(hole);
+    const reveal = hole.animate([{ width: '0px', height: '0px' }, { width: 2 * R + 'px', height: 2 * R + 'px' }],
+      { duration: REVEAL_MS, easing: 'cubic-bezier(.2, .8, .2, 1)', fill: 'forwards' });
+    reveal.finished.then(() => cover.remove(), () => cover.remove());
     if (ghost) {
       // 크기를 바꾸지 않고 transform(이동·확대)만: 사진을 정사각형으로 자른 뒤 원으로 줄어들며 그 사람 원에 내려앉음
       const size = target ? target.width : 64, side = Math.min(gr.width, gr.height);
@@ -277,7 +294,7 @@
     if (e.target.closest('[data-home]')) { e.preventDefault(); if (location.hash) history.pushState(null, '', location.pathname + location.search); sync(); dispatchEvent(new Event('clock:home')); scrollTo(0, 0); return; }
     // 지도가 이미 열려 있으면 머리글 탭은 지도 안의 보기만 바꿈 (고른 인물·상세는 그대로)
     const go = e.target.closest('[data-go]');
-    const innerTab = go && !frame.inert && isApp(location.hash) && frame.contentDocument?.querySelector(`button[data-view="${go.dataset.go}"]`);
+    const innerTab = go && !frame.hidden && !openingCase && isApp(location.hash) && frame.contentDocument?.querySelector(`button[data-view="${go.dataset.go}"]`);
     if (innerTab) { e.preventDefault(); closeFrameDialogs(); innerTab.click(); sync(); return; }
     const sb = e.target.closest('[data-app-search]');
     if (sb) {
@@ -298,7 +315,7 @@
   // 초점이 지도 바깥(머리글 단추 등)에 있을 때도 Esc로 재판 상세를 닫음 — 지도 안 Esc 처리(main.js)로 넘김
   //  (출처 창을 닫으면 초점이 머리글 '출처' 단추로 돌아와, 그 뒤 Esc가 지도에 닿지 않던 문제)
   document.addEventListener('keydown', e => {
-    if (e.key !== 'Escape' || e.defaultPrevented || !isApp(location.hash) || !frame.dataset.ready || frame.inert) return;
+    if (e.key !== 'Escape' || e.defaultPrevented || !isApp(location.hash) || !frame.dataset.ready || frame.hidden || openingCase) return;
     if (document.querySelector('dialog[open]')) return;
     try {
       const w = frame.contentWindow;
