@@ -57,7 +57,6 @@ p { margin: 0; }
   font-size: 22px; line-height: 1; transition: background var(--motion);
 }
 .icon-btn:hover { background: var(--gray-200); color: var(--text-primary); }
-.icon-btn--share { margin-left: auto; }
 .icon-btn svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 .link-strong { border: 0; background: none; padding: 0; font-size: var(--fs-subtitle); font-weight: var(--fw-bold); color: var(--text-accent); }
 .link-strong:hover { text-decoration: underline; }
@@ -611,20 +610,10 @@ body.has-detail .detail {
   overflow-y: auto; overscroll-behavior: contain;
   border: 1px solid var(--border-default); border-radius: var(--r-lg); background: var(--bg-page); box-shadow: var(--shadow-1);
 }
-.detail__bar {
-  position: sticky; top: 0; z-index: var(--z-sticky); padding: 0 var(--sp-3) 0 var(--sp-5);
-  border-bottom: 1px solid var(--border-default); background: var(--surface-glass); backdrop-filter: blur(6px);
-}
-.detail__bar-row { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-2); height: 52px; }
-.detail__bar-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--fs-label); font-weight: var(--fw-bold); color: var(--text-secondary); }
-/* 패널 안 바로가기 */
-.detail__nav { display: flex; gap: var(--sp-1); margin: 0 0 0 calc(-1 * var(--sp-2)); padding-bottom: var(--sp-2); overflow-x: auto; scrollbar-width: none; }
-.detail__nav::-webkit-scrollbar { display: none; }
-.detail__nav button {
-  flex: none; height: 28px; padding: 0 var(--sp-2); border: 0; border-radius: var(--r-sm); background: none;
-  font-size: var(--fs-caption); font-weight: var(--fw-medium); color: var(--text-secondary); transition: background var(--motion), color var(--motion);
-}
-.detail__nav button:hover { background: var(--bg-muted); color: var(--text-primary); }
+/* 머리 줄: 닫기(×)만 오른쪽 위에 떠 있음 (높이 0인 고정 줄 — 스크롤해도 보임). 휴대폰은 시트 손잡이 줄 (2026-11-29) */
+.detail__bar { position: sticky; top: 0; z-index: var(--z-sticky); height: 0; }
+.detail__close { position: absolute; top: var(--sp-3); right: var(--sp-3); box-shadow: 0 0 0 4px var(--bg-page); }
+.detail__body .profile { padding-right: 44px; } /* 닫기 단추와 겹치지 않게 */
 .detail__body { padding: var(--sp-5) var(--sp-5) var(--sp-8); }
 .detail__fineprint { display: flex; flex-direction: column; gap: var(--sp-2); margin-top: var(--sp-8); padding-top: var(--sp-4); border-top: 1px solid var(--border-default); }
 
@@ -903,10 +892,13 @@ button.next-up__item:hover { border-color: var(--border-accent); }
   body.sheet-full { --sheet-top: 48px; }
   body.has-detail .detail.is-dragging { transition: none; }
   .sheet-handle {
-    display: grid; place-items: center; width: 100%; height: 28px; margin: 0 0 -14px; padding: 0; border: 0; background: none; cursor: grab; touch-action: none;
+    display: grid; place-items: center; width: 100%; height: 28px; margin: 0; padding: 0; border: 0; background: none; cursor: grab; touch-action: none;
   }
+  /* 휴대폰 시트 머리: 손잡이 줄(끌어서 크게·작게·닫기) + 오른쪽 위 닫기 */
+  .detail__bar { height: 28px; background: var(--surface-glass); backdrop-filter: blur(6px); border-radius: var(--r-lg) var(--r-lg) 0 0; }
+  .detail__close { top: var(--sp-2); right: var(--sp-3); }
+  .detail__body { padding-top: var(--sp-2); }
   .sheet-handle i { display: block; width: 40px; height: 4px; border-radius: var(--r-pill); background: var(--gray-300); }
-  .detail__bar-title { flex: 1; cursor: pointer; } /* 시트 머리의 제목을 눌러도 크게/작게 */
   @media (hover: none) { .sheet-handle:focus-visible { outline: none; box-shadow: none; } } /* 터치 화면: 전체 시트를 열며 손잡이로 옮긴 초점 테두리는 숨김 */
   body.has-detail .detail__bar { touch-action: none; }
   /* 상세가 열리면 위쪽은 관계도만: 도구 막대·카드 머리·범례를 접고, 시트에 가리는 아래쪽만큼 비움 */
@@ -1119,7 +1111,7 @@ body[data-view="night"] .toolbar, body[data-view="night"] .content-card__head { 
 /* 그날 밤은 인물 기록과 무관 → 오른쪽 재판 상세를 숨기고, 그 자리는 '판결문으로 읽기'(.nm-read)가 씀 */
 body[data-view="night"] .detail, body[data-view="night"] .sheet-backdrop { display: none !important; }
 /* 관계도 보기에서는 '연결된 인물'이 관계도(사건 상자)와 겹치므로 숨김 — 재판 목록·타임라인에서 상세를 열 때만 보임 */
-body[data-view="map"] .detail-people, body[data-view="map"] .detail__nav [data-jump="people"] { display: none; }
+body[data-view="map"] .detail-people { display: none; }
 body[data-view="night"].has-detail .workspace { grid-template-columns: minmax(0, 1fr); }
 @media (max-width: 760px) { body[data-view="night"].has-detail main.container { padding-bottom: 0; } }
 .night-pane {

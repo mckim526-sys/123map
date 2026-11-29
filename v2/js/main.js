@@ -368,20 +368,6 @@
     if (EgoView.trail().join() !== trail.join()) { EgoView.setTrail(trail); render(); }
   });
 
-  // 지금 보는 재판 주소 공유: 휴대폰은 공유 창(카카오톡 등), 없으면 주소 복사. 주소는 처음 화면 기준(clock.html#person/…)
-  async function shareCase() {
-    const p = Model.get(S.selected), rec = p && p.records.find(r => r.id === S.caseId);
-    if (!rec) return;
-    let url = new URL('../clock.html' + location.hash, location.href).href;
-    try { if (window.top !== window) url = window.top.location.href; } catch {}
-    const title = `${p.name} · ${rec.title} — MBC 12·3 재판 지도`;
-    if (navigator.share) {
-      try { await navigator.share({ title, url }); return; } catch (err) { if (err && err.name === 'AbortError') return; }
-    }
-    try { await navigator.clipboard.writeText(url); toast('이 재판 주소를 복사했습니다'); }
-    catch { toast(`주소: ${url}`); }
-  }
-
   // ── 클릭 위임 ──
   document.addEventListener('click', e => {
     const t = e.target;
@@ -401,7 +387,6 @@
     }
     if (t.closest('[data-intro-skip]')) { history.pushState(null, '', '#map'); return applyRoute(); }
     if (t.closest('[data-close-detail]') || t.closest('#sheetBackdrop')) return closeDetail();
-    if (t.closest('[data-share]')) return shareCase();
     const edge = t.closest('[data-edge]');
     if (edge) return openLink(edge.dataset.from, edge.dataset.to);
     // 두 번 누르면 취소: 이미 고른 사건(뱃지·탭)을 다시 누르면 사건 강조 해제

@@ -304,27 +304,13 @@ const DetailView = (() => {
       </div>`;
   }
 
-  // 패널 안 이동 메뉴
-  function nav(person, record, agency) {
-    const links = [
-      ['verdict', '판결'],
-      ['charges', `혐의 ${record.charges.length}`],
-      ['people', `연결 인물 ${relatedPeople(person, agency).length}`],
-      ['news', `보도 ${(record.news || []).length}`],
-    ].filter(([id]) => id !== 'people' || relatedPeople(person, agency).length);
-    return `<nav class="detail__nav" aria-label="상세 내용 바로가기">${links.map(([id, t]) => `<button data-jump="${id}">${t}</button>`).join('')}</nav>`;
-  }
-
   function show(person, record, agency) {
+    // 머리 줄은 닫기(×)만 — '재판 기록 · 이름', 공유, '판결·혐의·보도' 바로가기는 2026-11-29 사용자 요청으로 삭제
+    //  (휴대폰은 위에 시트 손잡이가 있고, 닫기는 오른쪽 위에 떠 있어 스크롤해도 보임)
     panel.innerHTML = `
       <div class="detail__bar">
         <button class="sheet-handle" data-sheet-toggle aria-label="상세 크게 보기 / 작게 보기" aria-expanded="${document.body.classList.contains('sheet-full')}"><i></i></button>
-        <div class="detail__bar-row">
-          <span class="detail__bar-title" data-sheet-toggle>재판 기록 · ${esc(person.name)}</span>
-          <button class="icon-btn icon-btn--share" data-share aria-label="이 재판 주소 공유"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 12.5V3.5M6.5 7 10 3.5 13.5 7M5 10.5v5.5h10v-5.5"/></svg></button>
-          <button class="icon-btn" data-close-detail aria-label="재판 상세 닫기">×</button>
-        </div>
-        ${nav(person, record, agency)}
+        <button class="icon-btn detail__close" data-close-detail aria-label="재판 상세 닫기">×</button>
       </div>
       <div class="detail__body">${markup(person, record, agency)}</div>`;
     panel.scrollTop = 0;
@@ -338,14 +324,6 @@ const DetailView = (() => {
       row.scrollLeft += anchor.getBoundingClientRect().left - row.getBoundingClientRect().left - 16;
     }
   }
-
-  panel.addEventListener('click', e => {
-    const b = e.target.closest('[data-jump]');
-    if (!b) return;
-    const target = panel.querySelector(`[data-sec="${b.dataset.jump}"]`);
-    const bar = panel.querySelector('.detail__bar');
-    if (target) panel.scrollTo({ top: target.offsetTop - bar.offsetHeight - 12, behavior: reducedMotion() ? 'auto' : 'smooth' });
-  });
 
   // 나란히 비교: 혐의(행) × 심급(열) 표
   function compare(person, record) {
