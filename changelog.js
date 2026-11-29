@@ -1,6 +1,7 @@
 // Reader-facing record of what changed on the site. Add one plain-language line per published change
 // (newest first). The "recently checked trials" list below it is built automatically from lastChecked.
 const SITE_CHANGES = [
+  ['2026-11-29', '그날 밤에서 판결문 인용과 겹치는 요약을 덜고, 추가 판단 근거와 국회 회의록·당사자 진술을 표시했습니다.'],
   ['2026-11-29', '그날 밤의 계엄 해제 요구안 가결 장면에서 판결문 인용 중 괄호 안 정당별 인원 표기를 생략했습니다.'],
   ['2026-11-29', '1심 확정 표기와 공판·선고 일정, 혐의별 판단을 바로잡고 타임라인에서 확정일과 병합 선고를 정리했습니다. 그날 밤 인용은 판결문과 회의록의 표현을 구분했습니다.'],
   ['2026-11-29', '재판 상세의 공유 주소·뒤로 가기·모바일 키보드를 고쳤습니다. 사진 원본 출처를 다시 확인하고 첫 화면 전송량과 자동 점검의 형량·시간 표기를 개선했습니다.'],
