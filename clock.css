@@ -95,6 +95,7 @@ body.picked .backdrop { opacity: .14; }
 .fig { position: relative; width: var(--clock-fig-w); padding: 0; border: 0; border-radius: var(--r-md); background: var(--bg-page);
   box-shadow: var(--shadow-1); cursor: pointer; text-align: left; overflow: hidden; translate: var(--px) var(--py);
   transition: transform .5s cubic-bezier(.2, .8, .2, 1), box-shadow var(--motion), border-color var(--motion), opacity .4s, width .5s, translate .6s ease-out; }
+.fig[data-enter] { text-decoration: none; }
 .fig:nth-child(2) { translate: calc(var(--px) * -1.4) calc(var(--py) * -1.4); }
 .fig:hover { transform: translateY(-4px); box-shadow: var(--shadow-2); }
 .fig:focus-visible { outline: none; box-shadow: var(--focus-ring); }
@@ -109,6 +110,8 @@ body.picked .backdrop { opacity: .14; }
 .fig-label b { display: block; font-size: var(--fs-headline); line-height: var(--lh-headline); font-weight: var(--fw-heavy); }
 .fig-label em { display: inline-flex; align-items: center; gap: var(--sp-1); margin-top: var(--sp-2); height: var(--h-sm); padding: 0 var(--sp-3); border-radius: var(--r-pill);
   background: var(--bg-muted); font-style: normal; font-size: var(--fs-label); font-weight: var(--fw-medium); color: var(--text-primary); transition: background var(--motion), color var(--motion); }
+.fig[data-enter] .fig-label em { min-height: var(--h-sm); height: auto; padding: var(--sp-1) var(--sp-2); line-height: var(--lh-caption); font-size: var(--fs-caption); }
+.fig[data-enter] .fig-label em span { min-width: 0; overflow-wrap: anywhere; }
 .fig-label em i { font-style: normal; transition: transform var(--motion); }
 .fig:hover .fig-label em { background: var(--gray-900); color: var(--text-inverse); }
 .fig:hover .fig-label em i { transform: translateX(2px); }

@@ -131,7 +131,7 @@
   // (관계도 자체의 선 애니메이션은 이번 한 번 생략 → 원형으로 드러나는 동안 지도는 멈춰 있음)
   async function enterMap(href, row) {
     const id = decodeURIComponent(href.split('/')[1] || '');
-    // 떠오를 사진: 사건 줄은 고른 사람 사진, 그 밖에는 누른 것 안의 img[data-ghost](시험판 두 사람 카드). 없으면 원형으로만
+    // 떠오를 사진: 사진 카드는 누른 사진, 미리보기 사건 줄은 이미 고른 사진. 없으면 원형으로만
     const src = row.matches('.case-head') ? document.querySelector('.fig.on .fig-img') : row.querySelector('img[data-ghost]');
     const wrap = document.querySelector('.wrap');
     let ghost = null, gr = null;
@@ -207,7 +207,8 @@
   if (/^#(yoon|keon)$/.test(location.hash)) preload(); // 사진을 고른 상태로 들어온 주소
   document.addEventListener('click', e => {
     const a = e.target.closest('a.case-head, a[data-enter]');
-    if (!a || entering || isApp(location.hash) || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button) return;
+    if (!a || isApp(location.hash) || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button) return;
+    if (entering) { e.preventDefault(); return; }
     if (e.detail === 0) pendingDetailFocus = a.getAttribute('href');
     if (reduce) return;
     e.preventDefault();
