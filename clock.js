@@ -1,4 +1,4 @@
-// 처음 화면: 비상계엄 선포 이후 흐른 시간과 윤석열·김건희의 대표 재판 링크.
+// 처음 화면: 비상계엄 선포 이후 흐른 시간과 윤석열·김건희의 사건 목록.
 (function () {
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
   const byId = new Map(persons.map(p => [p.id, p]));
@@ -57,23 +57,15 @@
     : `<span class="${cls} initials" aria-hidden="true">${esc(p.name.slice(0, 1))}</span>`;
   const sorted = p => [...p.records].sort((a, b) => (CASE_RANK[a.id] ?? 9) - (CASE_RANK[b.id] ?? 9) || (AGENCY_RANK[a.agency] ?? 9) - (AGENCY_RANK[b.agency] ?? 9) || trialIds(p, b).length - trialIds(p, a).length);
   const caseHref = (p, r) => `#person/${encodeURIComponent(p.id)}/${encodeURIComponent(r.id)}`;
-  const representative = p => p.records.find(r => r.family === 'main') || p.records[0];
 
   // ── 가운데 두 사람 ── (사진 교체: file·위치·출처 표기)
   const FIG_PHOTO = {yoon: {file: 'clock-yoon', pos: '50% 25%', credit: ''}, keon: {file: 'clock-keon', pos: '50% 35%', credit: ''}};
   const figFace = p => { const o = FIG_PHOTO[p.id]; return o ? `<span class="fig-photo"><picture><source srcset="assets/${esc(o.file)}.webp" type="image/webp"><img class="fig-img" src="assets/${esc(o.file)}.jpg" alt="${esc(p.name)}" style="object-position:${esc(o.pos)}"></picture>${o.credit ? `<span class="fig-credit">${esc(o.credit)}</span>` : ''}</span>` : `<span class="fig-photo">${face(p, 'fig-img')}</span>`; };
   const stage = document.getElementById('stage'), list = document.getElementById('cases');
   const FIGS = ['yoon', 'keon'].map(id => byId.get(id));
-  stage.innerHTML = FIGS.map(p => {
-    const label = `<small>${esc(p.role)}</small><b>${esc(p.name)}</b>`;
-    if (list) return `<button type="button" class="fig" data-fig="${p.id}" aria-pressed="false" aria-controls="cases">
-      ${figFace(p)}<span class="fig-label">${label}<em>사건 ${p.records.length}건 보기 <i aria-hidden="true">→</i></em></span>
-    </button>`;
-    const record = representative(p);
-    return `<a class="fig" data-fig="${p.id}" data-enter href="${caseHref(p, record)}" aria-label="${esc(`${p.name} · ${record.title} 재판 상세 보기`)}">
-      ${figFace(p)}<span class="fig-label">${label}<em><span>${esc(record.title)}</span><i aria-hidden="true">→</i></em></span>
-    </a>`;
-  }).join('');
+  stage.innerHTML = FIGS.map(p => `<button type="button" class="fig" data-fig="${p.id}" aria-pressed="false" aria-controls="cases">
+    ${figFace(p)}<span class="fig-label"><small>${esc(p.role)}</small><b>${esc(p.name)}</b><em>사건 ${p.records.length}건 보기 <i aria-hidden="true">→</i></em></span>
+  </button>`).join('');
   if (!reduce && matchMedia('(hover: hover)').matches) {
     document.addEventListener('mousemove', e => {
       if (document.body.classList.contains('picked')) return;
@@ -81,8 +73,7 @@
       stage.style.setProperty('--px', (x * 10).toFixed(1) + 'px'); stage.style.setProperty('--py', (y * 8).toFixed(1) + 'px');
     });
   }
-  // 신문 1면 미리보기는 사진을 고른 뒤 사건 목록을 펼치는 흐름을 사용합니다.
-  function setupPreviewList() {
+  function setupCaseList() {
     let current = null;
     function renderCases() {
       stage.querySelectorAll('.fig').forEach(b => { const on = b.dataset.fig === current; b.classList.toggle('on', on); b.classList.toggle('off', !!current && !on); b.setAttribute('aria-pressed', String(on)); });
@@ -109,37 +100,36 @@
       //  · 좁은 화면: 고른 사진 줄을 머리글 바로 아래로 — 사진 카드가 줄어드는 움직임(0.5초)이 끝난 뒤 실제 위치로 계산
       const smooth = matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
       if (current && matchMedia('(max-width: 900px)').matches) {
+        const photoHash = location.hash;
         window.scrollTo({top: 0, behavior: 'auto'});
-        setTimeout(() => window.scrollTo({top: Math.max(0, stage.getBoundingClientRect().top + scrollY - 56 - 12), behavior: smooth}), 560);
+        setTimeout(() => {
+          if (location.hash === photoHash) window.scrollTo({top: Math.max(0, stage.getBoundingClientRect().top + scrollY - 56 - 12), behavior: smooth});
+        }, smooth === 'auto' ? 0 : 560);
       } else window.scrollTo({top: 0, behavior: smooth});
     });
     // 머리글 '12·3 재판 지도'·'처음'을 누르면 언제나 같은 처음 화면(사진 선택 해제)으로 (clock-app.js가 보냄)
     addEventListener('clock:home', () => { current = null; renderCases(); });
-    // #yoon 으로 시작 상태 복원 (예전 주소 #yoon/<사건>도 사건 목록까지)
+    // #yoon·#keon으로 목록을 복원하고, 사건까지 지정한 기존 주소는 상세로 이어집니다.
     function restoreHomeFigure() {
       if (/^#(?:map|list|timeline|night)$|^#person\//.test(location.hash)) return;
-      let id = '';
-      try { id = decodeURIComponent(location.hash.slice(1).split('/')[0]); } catch {}
-      current = FIGS.some(p => p.id === id) ? id : null;
+      let id, cid;
+      try { [id, cid] = location.hash.slice(1).split('/').map(decodeURIComponent); } catch {}
+      const p = FIGS.find(person => person.id === id);
+      if (p && cid && document.body.classList.contains('clock-home')) {
+        const record = p.records.find(r => r.id === cid);
+        if (record) {
+          history.replaceState(history.state, '', caseHref(p, record));
+          return;
+        }
+      }
+      current = p?.id || null;
       renderCases();
     }
     addEventListener('hashchange', restoreHomeFigure);
     restoreHomeFigure();
   }
 
-  if (list) setupPreviewList();
-  else {
-    // 예전에 공유한 사진 주소도 해당 인물의 재판으로 이어지게 합니다.
-    function restorePhotoLink() {
-      const legacy = /^#(yoon|keon)(?:\/([^/]+))?$/.exec(location.hash);
-      if (!legacy) return;
-      const p = byId.get(legacy[1]);
-      const record = p.records.find(r => encodeURIComponent(r.id) === legacy[2]) || representative(p);
-      history.replaceState(history.state, '', caseHref(p, record));
-    }
-    addEventListener('hashchange', restorePhotoLink);
-    restorePhotoLink();
-  }
+  setupCaseList();
 
   // ── 다가오는 선고 ── 앞으로 7일 안의 '선고 예정'(없으면 가장 가까운 3건). 같은 날 같은 사건의 피고인은 한 줄로
   //    3줄에 못 든 7일 안 선고는 아래 '그 밖에' 줄에 날짜·이름으로 (누르면 그 재판)

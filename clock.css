@@ -98,7 +98,6 @@ body.picked .backdrop { opacity: .14; }
 .fig { position: relative; width: var(--clock-fig-w); padding: 0; border: 0; border-radius: var(--r-md); background: var(--bg-page);
   box-shadow: var(--shadow-1); cursor: pointer; text-align: left; overflow: hidden; translate: var(--px) var(--py);
   transition: transform .5s cubic-bezier(.2, .8, .2, 1), box-shadow var(--motion), border-color var(--motion), opacity .4s, width .5s, translate .6s ease-out; }
-.fig[data-enter] { text-decoration: none; }
 .fig:nth-child(2) { translate: calc(var(--px) * -1.4) calc(var(--py) * -1.4); }
 .fig:hover { transform: translateY(-4px); box-shadow: var(--shadow-2); }
 .fig:focus-visible { outline: none; box-shadow: var(--focus-ring); }
@@ -113,8 +112,6 @@ body.picked .backdrop { opacity: .14; }
 .fig-label b { display: block; font-size: var(--fs-headline); line-height: var(--lh-headline); font-weight: var(--fw-heavy); }
 .fig-label em { display: inline-flex; align-items: center; gap: var(--sp-1); margin-top: var(--sp-2); height: var(--h-sm); padding: 0 var(--sp-3); border-radius: var(--r-pill);
   background: var(--bg-muted); font-style: normal; font-size: var(--fs-label); font-weight: var(--fw-medium); color: var(--text-primary); transition: background var(--motion), color var(--motion); }
-.fig[data-enter] .fig-label em { min-height: var(--h-sm); height: auto; padding: var(--sp-1) var(--sp-2); line-height: var(--lh-caption); font-size: var(--fs-caption); }
-.fig[data-enter] .fig-label em span { min-width: 0; overflow-wrap: anywhere; }
 .fig-label em i { font-style: normal; transition: transform var(--motion); }
 .fig:hover .fig-label em { background: var(--gray-900); color: var(--text-inverse); }
 .fig:hover .fig-label em i { transform: translateX(2px); }
@@ -306,7 +303,7 @@ body.picked .hero { display: none; }
 
 /* 재판 지도를 숨길 때 크기를 유지(display:none이면 관계도가 크기 0으로 다시 배치돼 깨짐) */
 .app-frame[hidden] { display: block; visibility: hidden; pointer-events: none; }
-/* 처음 불러오는 동안 안내를 표시합니다. 사진으로 열 때는 첫 화면 위에 작게 표시합니다. */
+/* 처음 불러오는 동안 안내를 표시합니다. 사건 목록에서 열 때는 목록 위에 작게 표시합니다. */
 .app-loading { position: fixed; z-index: 3; top: 56px; left: 0; right: 0; bottom: 0; display: grid; place-items: center; background: var(--bg-page); color: var(--text-secondary); font-size: var(--fs-body); pointer-events: none; animation: app-loading-in .15s .1s both; }
 .clock-home.is-opening-case .app-loading { inset: auto var(--gutter) var(--sp-4) auto; padding: var(--sp-2) var(--sp-4); border-radius: var(--r-md); box-shadow: var(--shadow-2); }
 .app-loading[hidden] { display: none; }
@@ -343,10 +340,3 @@ body.fx-entering .app-frame { clip-path: circle(0 at 50% 50%); }
   .clock-home:not(.picked) .stage { order: 1; margin-top: var(--sp-8); }
   .clock-home:not(.picked) .week { order: 2; }
 }
-/* 사진을 누른 뒤 재판을 여는 동안(느린 회선): 누른 사진에 '여는 중', 다른 사진은 옅게 */
-.fig.is-opening .fig-img { filter: grayscale(1) brightness(.62); }
-.fig.is-opening .fig-photo::after { content: '재판을 여는 중'; position: absolute; left: 50%; bottom: var(--sp-3); translate: -50% 0; padding: var(--sp-1) var(--sp-3); border-radius: var(--r-pill);
-  background: #000000c0; color: #fff; font-size: var(--fs-caption); font-weight: var(--fw-bold); white-space: nowrap; animation: opening-pulse 1.2s ease-in-out infinite; }
-.clock-home.is-opening-case .fig[data-enter]:not(.is-opening) .fig-photo { filter: brightness(.55); } /* (.fig 등장 애니메이션이 opacity를 붙잡고 있어 filter로) */
-@keyframes opening-pulse { 50% { opacity: .55; } }
-@media (prefers-reduced-motion: reduce) { .fig.is-opening .fig-photo::after { animation: none; } }

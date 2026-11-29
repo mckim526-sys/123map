@@ -62,7 +62,7 @@
     title.focus({ preventScroll: true });
   }
 
-  // 사진을 누른 화면 위로 준비된 상세를 한 번에 펼칩니다.
+  // 사건 목록 위로 준비된 상세를 한 번에 펼칩니다.
   function revealCase() {
     const entry = openingCase;
     if (entry.animation) return;
@@ -89,8 +89,6 @@
     const showApp = app && !openingCase;
     document.body.classList.toggle('in-app', showApp);
     document.body.classList.toggle('is-opening-case', !!openingCase);
-    // 누른 사진에 '여는 중' 표시 (느린 회선에서 눌렸는지 알 수 있게)
-    document.querySelectorAll('.fig[data-enter]').forEach(f => f.classList.toggle('is-opening', !!openingCase && f.getAttribute('href') === openingCase.href));
     frame.hidden = !showApp && !openingCase?.animation;
     tools.hidden = !showApp;
     showLoading(app);
@@ -156,7 +154,7 @@
 
   async function enterMap(href, row) {
     const id = decodeURIComponent(href.split('/')[1] || '');
-    // 떠오를 사진: 사진 카드는 누른 사진, 미리보기 사건 줄은 이미 고른 사진. 없으면 원형으로만
+    // 떠오를 사진: 시험판의 사진 카드나 선택한 인물 사진. 없으면 원형으로만
     const src = row.matches('.case-head') ? document.querySelector('.fig.on .fig-img') : row.querySelector('img[data-ghost]');
     const wrap = document.querySelector('.wrap');
     let ghost = null, gr = null;
@@ -220,38 +218,36 @@
     frameHash = h; w.ROUTE_FROM_PARENT = true; w.MAP_SKIP_ANIM = true;
     w.history.replaceState(null, '', h); w.dispatchEvent(new HashChangeEvent('hashchange'));
   }
-  document.getElementById('stage').addEventListener('click', () => setTimeout(prewarm, 450)); // 사건 목록 등장 움직임이 끝난 뒤
   // 관계도(v2)는 첫 화면에서 자동으로 불러오지 않음 → 첫 화면만 보는 방문은 가볍게.
   // 머리글과 사건 링크를 누르거나 키보드 초점을 두면 미리 불러 둠
-  const preload = target => {
-    if (frame.src) return;
-    const href = target?.closest?.('a.fig[data-enter]')?.getAttribute('href');
-    startFrame(href || '#map');
-  };
-  document.getElementById('stage').addEventListener('click', e => preload(e.target));
+  const preload = () => { if (!frame.src) startFrame('#map'); };
+  document.getElementById('stage').addEventListener('click', () => {
+    if (openingCase) sync();
+    preload();
+    setTimeout(prewarm, 450); // 사건 목록이 펼쳐진 뒤 선택한 인물의 관계도를 준비합니다.
+  });
   const INTENT = '[data-go]:not([data-home]), a[data-enter], a.case-head';
-  ['touchstart', 'focusin'].forEach(t => document.addEventListener(t, e => { if (e.target.closest?.(INTENT)) preload(e.target); }, { passive: true }));
+  ['touchstart', 'focusin'].forEach(t => document.addEventListener(t, e => { if (e.target.closest?.(INTENT)) preload(); }, { passive: true }));
   document.addEventListener('pointerover', e => {
     const link = e.target.closest?.('a[data-enter]');
     if (link && e.pointerType === 'mouse' && !link.contains(e.relatedTarget)) prewarm(link.getAttribute('href'));
   });
-  if (/^#(yoon|keon)$/.test(location.hash)) preload(); // 미리보기에서 사진을 고른 상태로 들어온 주소
+  if (/^#(yoon|keon)$/.test(location.hash)) preload(); // 사진을 고른 상태로 들어온 주소
   document.addEventListener('click', e => {
     const a = e.target.closest('a.case-head, a[data-enter]');
     if (!a || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button) return;
     if (entering) { e.preventDefault(); return; }
-    if (openingCase) {
-      // 재판을 여는 동안(느린 회선) 다른 사진을 누르면 그 재판으로 바꾸고, 선고 줄 등 다른 링크는 여는 중이던 것을 그만두고 그 주소로
-      const href = a.getAttribute('href');
-      if (href === openingCase.href) { e.preventDefault(); return; }
-      if (a.matches('.clock-home .fig[data-enter]')) { e.preventDefault(); openingCase.animation?.cancel(); openingCase = { href }; location.hash = href; return; }
+    const listCase = a.matches('.clock-home a.case-head');
+    if (openingCase && !listCase) {
       openingCase.animation?.cancel(); openingCase = null;
     }
-    if (isApp(location.hash)) return;
+    if (isApp(location.hash) && !openingCase) return;
     const href = a.getAttribute('href');
     if (e.detail === 0) pendingDetailFocus = href;
-    if (a.matches('.clock-home .fig[data-enter]')) {
+    if (listCase) {
       e.preventDefault();
+      if (openingCase?.href === href) return;
+      openingCase?.animation?.cancel();
       openingCase = { href };
       location.hash = href;
       return;
