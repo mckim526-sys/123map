@@ -41,21 +41,52 @@ const ListView = (() => {
       </button>`;
   }
 
+  // 결과 요약 줄: 대표 사건의 최근 판단으로 나눈 인원 · 누르면 그 사람만 (다시 누르면 전체) (2026-11-29)
+  //  · 서로 겹치지 않게 확정 → 선고 전 → 파기환송 → 무죄 → 유죄 순으로 하나에만 넣음 ('확정'은 유죄·무죄 확정 모두)
+  const OUTCOMES = [['pending', '선고 전'], ['guilty', '유죄 선고'], ['acquit', '무죄 선고'], ['remand', '파기환송'], ['final', '확정']];
+  function outcomeOf(rec) {
+    const { prog, latest } = summary(rec);
+    const t = latest ? String(latest.s[0] || '') : '';
+    if (prog.phase === 'final') return 'final';
+    if (!latest) return 'pending';
+    if (/파기/.test(t)) return 'remand';
+    if (/무죄|공소기각|면소/.test(t) && !/유죄|징역|금고|벌금/.test(t)) return 'acquit';
+    return 'guilty';
+  }
+  const repOf = records => records.find(r => r.family === 'main') || records[0];
+  let outcome = '', lastArgs = [];
+  $('#listPane').addEventListener('click', e => {
+    const b = e.target.closest('[data-outcome]');
+    if (!b) return;
+    outcome = outcome === b.dataset.outcome ? '' : b.dataset.outcome;
+    render(...lastArgs);
+    $(`[data-outcome="${outcome || b.dataset.outcome}"]`, $('#listPane'))?.focus();
+  });
+
   // sel: 선택한 인물 { id, caseId } 또는 null → 해당 행을 강조
   function render(list, agency = 'all', sel = null, search = null) {
+    lastArgs = [list, agency, sel, search];
     const searching = Boolean(search?.query);
+    const entries = searching ? [] : list.map(person => {
+      const records = agency === 'all' ? person.records : person.records.filter(r => r.agency === agency);
+      const use = records.length ? records : person.records;
+      return { person, records: use, kind: outcomeOf(repOf(use)) };
+    });
+    const count = k => entries.filter(x => x.kind === k).length;
+    if (outcome && !count(outcome)) outcome = ''; // 특검을 바꿔 그 갈래가 비면 전체로
     const rows = searching ? search.entries.map(({ person, personMatch, records }) => personMatch
       ? row(person, records, sel, { searchResult: true })
       : records.map(rec => row(person, [rec], sel, { searchResult: true, caseMatch: true })).join(''))
-      : list.map(person => {
-        const records = agency === 'all' ? person.records : person.records.filter(r => r.agency === agency);
-        return row(person, records.length ? records : person.records, sel);
-      });
+      : entries.filter(x => !outcome || x.kind === outcome).map(x => row(x.person, x.records, sel));
+    const sum = searching || !entries.length ? '' : `<div class="list-sum" role="group" aria-label="최근 판단으로 거르기">
+      ${OUTCOMES.filter(([k]) => count(k)).map(([k, label]) => `<button data-outcome="${k}" aria-pressed="${outcome === k}" class="${outcome === k ? 'is-active' : ''}">${label}<b>${count(k)}</b></button>`).join('')}
+      ${outcome ? `<span class="list-sum__note">${count(outcome)}명 · 다시 누르면 전체 ${entries.length}명</span>` : ''}
+    </div>`;
     // 표 머리는 위에 고정
     const head = rows.length ? `<div class="list-head" aria-hidden="true"><span>인물</span><span>${searching ? '사건' : '대표 사건'}</span><span>최근 판단</span><span>진행 <small>1심·2심·대법원</small></span><span></span></div>` : '';
-    $('#listPane').innerHTML = head
+    $('#listPane').innerHTML = sum + head
       + (rows.length ? rows.join('') : '<p class="empty">검색 결과가 없습니다.</p>');
   }
 
-  return { render };
+  return { render, outcomeOf };
 })();

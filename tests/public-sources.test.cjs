@@ -73,3 +73,13 @@ test('changelog dates are not in the future (KST)', () => {
   const today = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Seoul' }).format(new Date());
   for (const [date, text] of log.c) assert.ok(date <= today, `변경 기록 날짜가 오늘(${today})보다 늦음: ${date} ${text.slice(0, 30)}`);
 });
+
+// 독자에게 보이는 글(메모·기소 내용·상태 배지)에 작업 메모·단서 문장을 넣지 않음 (AGENTS.md '자료 반영')
+test('reader-facing text has no work-memo sentences', () => {
+  const MEMO = /대조 중|확인했습니다|확인 중입니다|구별합니다|구형은 선고형이 아닙니다|유무죄 선고가 아닙니다|판결문을 대체하지 않습니다|판단 요약입니다/;
+  for (const person of data.data.persons) for (const record of person.records) {
+    for (const [where, text] of [['메모', record.note], ['상태', record.status], ...record.charges.map(c => ['기소 내용', c.act])]) {
+      assert.ok(!MEMO.test(String(text || '')), `${person.name}/${record.id} ${where}에 작업 메모: "${String(text).slice(0, 60)}"`);
+    }
+  }
+});

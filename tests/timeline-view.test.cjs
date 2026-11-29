@@ -133,3 +133,17 @@ test('a hearing of the same appeal keeps its hearing title', () => {
 
   assert.match(articles(pane)[0], /<p class="tl-item__result">공판 예정<\/p>/);
 });
+
+// 달 끝 무렵: 이번 달 '오늘부터' 아래에 앞으로 7일 안의 다음 달 일정도 이어서 보여 줌 (처음 화면 '다가오는 선고'와 같은 범위)
+test('the current month list continues into next month for the coming 7 days', () => {
+  const { view, pane } = loadTimeline('2026.11.29');
+  view.render([{ id: 'd', name: '피고인', records: [
+    { id: 'nov', label: '11월 사건', stages: [['선고 예정', '법원', '2026.11.30 예정']] },
+    { id: 'dec-in', label: '12월 4일 사건', stages: [['선고 예정', '법원', '2026.12.04 예정']] },
+    { id: 'dec-out', label: '12월 9일 사건', stages: [['선고 예정', '법원', '2026.12.09 예정']] },
+  ] }], 'all');
+  const html = pane.innerHTML;
+  assert.match(html, /11월 · 오늘부터/);
+  assert.match(html, /12월 · 앞으로 7일 안<small>1건 · 12월 6일까지/);
+  assert.ok(html.includes('12월 4일 사건') && !html.includes('12월 9일 사건'));
+});

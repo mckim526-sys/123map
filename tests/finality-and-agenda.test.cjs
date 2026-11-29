@@ -16,9 +16,9 @@ const context = {
     },
   },
 };
-const sources = ['reader-data.js', 'v2/js/util.js', 'v2/js/model.js', 'v2/js/progress.js', 'v2/js/views/detail.js'];
-const { Model, Progress, DetailView } = vm.runInNewContext(
-  sources.map(file => fs.readFileSync(path.join(root, file), 'utf8')).join('\n') + '\n({ Model, Progress, DetailView });',
+const sources = ['reader-data.js', 'v2/js/util.js', 'v2/js/model.js', 'v2/js/progress.js', 'v2/js/views/detail.js', 'v2/js/views/list.js'];
+const { Model, Progress, DetailView, ListView } = vm.runInNewContext(
+  sources.map(file => fs.readFileSync(path.join(root, file), 'utf8')).join('\n') + '\n({ Model, Progress, DetailView, ListView });',
   context,
 );
 const getCase = (personId, recordId) => {
@@ -54,6 +54,39 @@ test('a notice that no appeal was filed is not a charge ruling', () => {
     DetailView.compare(person, record);
     assert.match(elements.get('#compareBody').innerHTML, /<td class="is-pending" data-stage="2심">—<\/td>/);
   }
+});
+
+test('trial detail lists every defendant of the same trial, then separate trials, each linking to their own record', () => {
+  // 구조만 검사(형량·날짜는 재판이 진행되면 바뀌므로 문구는 보지 않음)
+  const [kim, kimMain] = getCase('kim', 'kim-main');
+  const html = DetailView.markup(kim, kimMain, 'all');
+  const box = html.match(/<section class="codefs"[^]*?<\/section>/)[0];
+  const rows = box.match(/<(?:div|button) class="codef(?: [^"]*)?"[^>]*>/g);
+  assert.equal(rows.length, Model.trialmates(kim, kimMain).size + 1);
+  assert.match(rows[0], /^<div class="codef is-self"/);
+  assert.match(box, /data-id="yoon" data-case-link="yoon-main"/);
+  assert.doesNotMatch(box, /codef-sep/);
+
+  const [yoon, yoonMain] = getCase('yoon', 'yoon-main');
+  const yb = DetailView.markup(yoon, yoonMain, 'all').match(/<section class="codefs"[^]*?<\/section>/)[0];
+  assert.match(yb, /같은 사건 · 별도 재판/);
+  for (const id of Model.separateTrial(yoon, yoonMain)) assert.match(yb, new RegExp(`class="codef is-rel" data-id="${id}" data-case-link="`));
+
+  const solo = Model.people.flatMap(p => p.records.map(r => [p, r]))
+    .find(([p, r]) => !Model.trialmates(p, r).size && !Model.separateTrial(p, r).length);
+  assert.doesNotMatch(DetailView.markup(solo[0], solo[1], 'all'), /class="codefs"/);
+});
+
+test('list summary puts each person in exactly one outcome group', () => {
+  // 가짜 기록으로 갈래 규칙을 시험 (실제 데이터는 재판이 진행되면 바뀜)
+  const rec = (...stages) => ({ id: 'x', stages: [0, 1, 2].map(i => stages[i] || ['', '', '']), charges: [] });
+  assert.equal(ListView.outcomeOf(rec(['1심 진행 중', '', '2027.01.10 선고 예정'])), 'pending');
+  assert.equal(ListView.outcomeOf(rec(['징역 3년', '', '2026.05.01'])), 'guilty');
+  assert.equal(ListView.outcomeOf(rec(['일부 유죄 · 징역 1년', '', '2026.05.01'])), 'guilty');
+  assert.equal(ListView.outcomeOf(rec(['무죄', '', '2026.05.01'])), 'acquit');
+  assert.equal(ListView.outcomeOf(rec(['징역 3년', '', '2026.05.01'], ['징역 2년', '', '2026.08.01'], ['일부 무죄 취지 파기환송', '', '2026.11.01'])), 'remand');
+  const kinds = new Set(['pending', 'guilty', 'acquit', 'remand', 'final']);
+  for (const p of Model.people) assert.ok(kinds.has(ListView.outcomeOf(p.records.find(r => r.family === 'main') || p.records[0])), p.id);
 });
 
 // 일정 점검(scripts/agenda.js · daily-check.js)은 고정된 가짜 데이터로 시험 — 실제 데이터에 밀린 확인 항목을

@@ -1,6 +1,6 @@
 // 날짜가 지난 '예정' 일정을 화면에서만 '결과 확인 중'으로 바꿔 보여 줌 (reader-data.js 파일은 그대로).
 // 정기 갱신(평일 22시)이 늦거나 빠져도 이미 지난 선고·공판이 '예정'으로 보이지 않게 하는 안전장치.
-//  · 기준: 한국 시간 오늘. 오늘 날짜의 '예정'은 그대로 두고(그날 밤 갱신 전), 어제 이전 것만 바꿈
+//  · 기준: 한국 시간 오늘. 어제 이전 '예정'은 바꾸고, 오늘 '예정'은 시각이 적혀 있으면 그 시각 + 2시간이 지난 뒤 바꿈(시각이 없으면 그날 밤 갱신 전까지 그대로)
 //  · 심급 칸·추가 일정: '선고 예정' → '선고 결과 확인 중', 그 밖의 '…예정' → '결과 확인 중' · 날짜 칸의 '예정' 글자는 뗌
 //  · 같은 기록의 상태 배지(status)·진행 표시(progress.label)·메모(note)에 그 날짜('M월 D일 …예정')가 있으면 함께 고침
 //    (배지만 '12월 4일 선고 예정'으로 남아 심급 칸과 어긋나지 않게). 메모는 '…예정입니다' → '…예정이었습니다'
@@ -38,14 +38,24 @@
 
 (function () {
   if (typeof persons === 'undefined') return;
-  const today = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10).replace(/-/g, '.');
+  const kst = new Date(Date.now() + 9 * 3600e3).toISOString();
+  const today = kst.slice(0, 10).replace(/-/g, '.'), nowMin = +kst.slice(11, 13) * 60 + +kst.slice(14, 16);
+  // 오늘 일정이라도 시각이 적혀 있으면(날짜 칸·재판부 칸의 '14:00', '오후 3시' 등 — upcoming.js와 같은 규칙) 그 시각에서 2시간이 지나면 지난 일정으로 봄
+  //  (선고가 오후 2시에 끝났는데 밤 갱신 전까지 '다가오는 선고 · 오늘'로 남지 않게, 2026-11-29)
+  const minuteOf = s => {
+    const src = [String(s[2] || '').replace(/\d{4}\.\d{2}\.\d{2}/, ''), s[1]].filter(Boolean).join(' · ');
+    const m = /(?:(오전|오후)\s*)?(\d{1,2})(?::(\d{2})\b|시(?:\s*(\d{1,2})분)?)/.exec(src);
+    if (!m) return null;
+    return (m[1] ? +m[2] % 12 + (m[1] === '오후' ? 12 : 0) : +m[2]) * 60 + Number(m[3] || m[4] || 0);
+  };
+  const isPast = (d, s) => d < today || (d === today && minuteOf(s) !== null && nowMin >= minuteOf(s) + 120);
   const after = (mid, md) => md + (/선고/.test(mid) ? ' 선고 결과 확인 중' : mid.trim() ? ` ${mid.trim()} 결과 확인 중` : ' 결과 확인 중');
   persons.forEach(p => (p.records || []).forEach(r => {
     const past = [];   // 바꾼 일정의 [날짜, 심급 번호(추가 일정은 -1)]
     [...(r.stages || []).map((s, i) => [s, i]), ...(r.next || []).map(s => [s, -1])].forEach(([s, i]) => {
       if (!Array.isArray(s)) return;
       const d = (String(s[2] || '').match(/\d{4}\.\d{2}\.\d{2}/) || [])[0];
-      if (!d || d >= today || !/예정/.test(String(s[0] || '') + String(s[2] || ''))) return;
+      if (!d || !isPast(d, s) || !/예정/.test(String(s[0] || '') + String(s[2] || ''))) return;
       s.scheduled = [s[0], s[2]];
       s[0] = /선고/.test(s[0] || '') ? '선고 결과 확인 중' : '결과 확인 중';
       s[2] = String(s[2]).replace(/\s*예정/g, '').trim();

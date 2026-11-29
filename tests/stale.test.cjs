@@ -76,3 +76,20 @@ test('upcoming.js: merged appeal (2026노648) is one row, people are unique, tim
   assert.deepEqual(Array.from(jan20, x => x.r.label), ['이른 사건', '오전 사건', '오후 사건']);
   assert.deepEqual(Array.from(jan20, x => x.time), ['9:30', '오전 10시 15분', '15:00']);
 });
+
+// 선고 당일: 시각이 적힌 일정은 그 시각 + 2시간이 지나면 '결과 확인 중' (시각이 없으면 그날은 그대로)
+test('stale.js: today\'s timed schedule turns into result-pending two hours after its time', () => {
+  const mk = () => [
+    rec({ id: 'timed', status: '1심 결심 · 12월 4일 선고 예정', stages: [['선고 예정', '서울중앙지법 형사합의37-1부 · 15:00', '2026.12.04 예정'], ['판단 전', '', ''], ['판단 전', '', '']] }),
+    rec({ id: 'korean', stages: [['징역 1년', '법원', '2026.06.01'], ['징역 1년', '법원', '2026.09.01'], ['선고 예정', '대법원 2부 · 오전 10시 15분', '2026.12.04 예정']] }),
+    rec({ id: 'untimed', stages: [['선고 예정', '서울중앙지법', '2026.12.04 예정'], ['판단 전', '', ''], ['판단 전', '', '']] }),
+  ];
+  const early = mk(); run('stale.js', [{ id: 'a', records: early }], '2026-12-04T16:30:00+09:00');
+  assert.equal(early[0].stages[0][0], '선고 예정'); // 15:00 + 2시간 전
+  assert.equal(early[1].stages[2][0], '선고 결과 확인 중'); // 10:15 + 2시간 지남
+  assert.equal(early[2].stages[0][0], '선고 예정'); // 시각 없음 → 그날은 그대로
+  const late = mk(); run('stale.js', [{ id: 'a', records: late }], '2026-12-04T17:30:00+09:00');
+  assert.equal(late[0].stages[0][0], '선고 결과 확인 중');
+  assert.equal(late[0].status, '1심 결심 · 12월 4일 선고 결과 확인 중');
+  assert.equal(late[2].stages[0][0], '선고 예정');
+});

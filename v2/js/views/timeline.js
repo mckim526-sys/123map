@@ -193,6 +193,10 @@ const TimelineView = (() => {
     // 이번 달 전체: 오늘 이후 일정을 먼저(가까운 순), 지난 일정은 아래 '이 달 지난 일정'에 최근 순 — 처음 들어오면 지난 일정부터 보이던 문제
     const thisMonth = !dayOn && cal.month === today.slice(0, 7);
     const ahead = thisMonth ? shown.filter(e => e.ymd >= today) : shown, behind = thisMonth ? shown.filter(e => e.ymd < today).sort(recent) : [];
+    // 이번 달 끝 무렵: 앞으로 7일 안의 다음 달 일정도 이어서 보여 줌 — 달이 바뀌는 주에 처음 화면 '다가오는 선고'(7일)와 어긋나지 않게 (2026-11-29)
+    const [ty, tm, td] = today.split('.').map(Number), weekEnd = new Date(Date.UTC(ty, tm - 1, td + 7)).toISOString().slice(0, 10).replace(/-/g, '.');
+    const spill = thisMonth ? events.filter(e => e.ymd.slice(0, 7) > cal.month && e.ymd <= weekEnd).sort(ascending) : [];
+    const spillHead = spill.length ? `<h4 class="tl-month">${Number(spill[0].ymd.slice(5, 7))}월 · 앞으로 7일 안<small>${spill.length}건 · ${Number(weekEnd.slice(5, 7))}월 ${Number(weekEnd.slice(8))}일까지</small></h4>${spill.map(card).join('')}` : '';
     const years = [...new Set(months.map(x => x.slice(0, 4)))];
     return `
       <div class="cal-nav">
@@ -207,8 +211,8 @@ const TimelineView = (() => {
       <div class="cal-grid" role="group" aria-label="${monthName(cal.month)} 달력">${[...WEEK].map((w, k) => `<span class="cal-wd ${k === 0 ? 'is-sun' : ''}">${w}</span>`).join('')}${cells.join('')}</div>
       <p class="cal-legend"><span class="kind kind--guilty">유죄</span><span class="kind kind--mixed">일부 유죄</span><span class="kind kind--acquit">무죄·공소기각</span><span class="kind kind--final">확정</span><span class="kind kind--upcoming">예정</span></p>
       <h3 class="section-title tl-section cal-day-head" id="tl-day">${dayOn ? `${Number(cal.day.slice(5, 7))}월 ${Number(cal.day.slice(8))}일` : thisMonth ? `${Number(cal.month.slice(5))}월 · 오늘부터` : `${Number(cal.month.slice(5))}월 전체`}<small>${thisMonth ? `${ahead.length}건 · 이 달 ${shown.length}건` : `${shown.length}건`}${dayOn ? ' · <button class="link-btn" data-tl-day="">이 달 전체 보기</button>' : ''}</small></h3>
-      ${!shown.length ? `<p class="empty">${cal.query ? '이 달에는 검색 조건에 맞는 재판 일정이 없습니다.' : '이 달에는 기록된 재판 일정이 없습니다.'}</p>`
-        : thisMonth ? `${ahead.length ? ahead.map(card).join('') : '<p class="empty">이 달에 남은 재판 일정이 없습니다.</p>'}${behind.length ? `<h4 class="tl-month">이 달 지난 일정<small>${behind.length}건 · 최근 순</small></h4>${behind.map(card).join('')}` : ''}`
+      ${!shown.length && !spill.length ? `<p class="empty">${cal.query ? '이 달에는 검색 조건에 맞는 재판 일정이 없습니다.' : '이 달에는 기록된 재판 일정이 없습니다.'}</p>`
+        : thisMonth ? `${ahead.length ? ahead.map(card).join('') : '<p class="empty">이 달에 남은 재판 일정이 없습니다.</p>'}${spillHead}${behind.length ? `<h4 class="tl-month">이 달 지난 일정<small>${behind.length}건 · 최근 순</small></h4>${behind.map(card).join('')}` : ''}`
         : shown.map(card).join('')}`;
   }
 

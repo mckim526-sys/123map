@@ -225,6 +225,43 @@ const DetailView = (() => {
     return due;
   }
 
+  // 이 재판 피고인: 함께 재판받는 사람(같은 재판)과 같은 사건 별도 재판 사람의 최근 판단·다음 일정을 한 표로 (2026-11-29)
+  //  · '누가 몇 년 받았나'를 한 곳에서 — 한 사람씩 눌러 보지 않아도 되게. 줄을 누르면 그 사람의 같은 재판 상세
+  const VERDICT_RE = /징역|금고|벌금|무죄|유죄|공소기각|집행유예|선고유예|무기|사형|면소|기각/;
+  function latestOf(rec) {
+    let out = null;
+    (rec.stages || []).forEach((s, i) => {
+      if (Array.isArray(s) && VERDICT_RE.test(s[0] || '') && !/예정|확인 중|미확인/.test(`${s[0]} ${s[2] || ''}`)) out = { stage: stageName(i + 1), text: s[0] };
+    });
+    return out;
+  }
+  function defendants(person, record) {
+    const co = [...Model.trialmates(person, record)].map(id => Model.get(id)).filter(v => v && v.id !== person.id);
+    const sep = Model.separateTrial(person, record).map(id => Model.get(id)).filter(v => v && !co.includes(v));
+    if (!co.length && !sep.length) return '';
+    const all = [person, ...co, ...sep].map(v => {
+      const self = v.id === person.id, rel = sep.includes(v);
+      const rec = self ? record : rel ? v.records.find(o => (o.related || []).includes(person.id)) : Model.sameTrialRec(person, record, v);
+      const nx = rec && upcoming({ records: [rec] })[0];
+      return { v, self, rel, rec, last: rec && latestOf(rec), next: nx ? `${dayLabel(nx.d)} ${nx.kind}` : '' };
+    });
+    // 함께 재판받는 사람이 모두 같은 날 같은 일정이면(병합 재판의 선고 등) 줄마다 되풀이하지 않고 제목 옆에 한 번 (별도 재판 줄은 각자)
+    const same = all.filter(x => !x.rel);
+    const shared = same.length > 1 && same.every(x => x.next && x.next === same[0].next) ? same[0].next : '';
+    const row = ({ v, self, rel, rec, last, next }) => {
+      const body = `${avatar(v, 'ava--sm')}<span class="codef__who"><b>${esc(v.name)}</b><small>${esc(v.role || '')}</small></span>
+        <span class="codef__v"><b class="${last ? '' : 'is-pending'}">${last ? `${esc(last.stage)} ${esc(last.text)}` : '선고 전'}</b>${next && (rel || !shared) ? `<small>다음 ${esc(next)}</small>` : ''}</span>`;
+      if (self || !rec) return `<div class="codef${self ? ' is-self' : ''}${rel ? ' is-rel' : ''}">${body}<i aria-hidden="true"></i></div>`;
+      return `<button class="codef${rel ? ' is-rel' : ''}" data-id="${esc(v.id)}" data-case-link="${esc(rec.id)}" aria-label="${esc(v.name)} · ${esc(last ? last.stage + ' ' + last.text : '선고 전')} · ${esc(v.name)}의 같은 재판 보기">${body}<i aria-hidden="true">›</i></button>`;
+    };
+    const rows = all.filter(x => !x.rel).map(row), sepRows = all.filter(x => x.rel).map(row);
+    return `<section class="codefs" aria-label="이 재판 피고인">
+      ${section('이 재판 피고인', `${co.length ? `${co.length + 1}명` : '단독'}${sep.length ? ` · 별도 재판 ${sep.length}명` : ''}${shared ? ` · 다음 ${esc(shared)}` : ''}`, 'codef')}
+      ${expandableList(rows, 8, '명', 'codef-list')}
+      ${sepRows.length ? `<p class="codef-sep">같은 사건 · 별도 재판</p>${expandableList(sepRows, 6, '명', 'codef-list')}` : ''}
+    </section>`;
+  }
+
   // 이 재판에 나온 법률 용어 풀이 (terms.js) — 접어 두고 누르면 펼침
   function termBox(record) {
     const found = typeof termsIn === 'function' ? termsIn(record) : [];
@@ -292,6 +329,7 @@ const DetailView = (() => {
         ${(record.next || []).map((n, k) => additionalSchedule(n, isRemanded(record) && k === (record.next || []).findIndex(x => /환송/.test((x[3] || '') + (x[0] || ''))))).join('')}
         <button class="btn btn--secondary btn--block" data-compare>재판부별 판단</button>
       </section>
+      ${defendants(person, record)}
       ${section('혐의별 판단', `${record.charges.length}건 · 눌러서 펼치기`, 'charges')}
       <div class="stack">${chargeList(record)}</div>
       ${record.note ? `<p class="callout">${esc(record.note)}</p>` : ''}

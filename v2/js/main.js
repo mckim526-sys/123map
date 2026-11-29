@@ -17,8 +17,12 @@
   const detailPanel = $('#detail');
 
   // ── 필터 칩 생성 ──
-  $('#agencyFilter').innerHTML = ['all', ...Model.agencies]
-    .map(a => `<button data-agency="${esc(a)}" aria-pressed="${a === 'all'}" class="${a === 'all' ? 'is-active' : ''}">${a === 'all' ? '전체' : esc(a)}</button>`).join('');
+  // 칩마다 인원 수 (그 특검 사건으로 재판받는 사람 · 한 사람이 여러 특검이면 각각 셈 · 2026-11-29)
+  $('#agencyFilter').innerHTML = ['all', ...Model.agencies].map(a => {
+    const name = a === 'all' ? '전체' : a;
+    const n = a === 'all' ? Model.people.length : Model.people.filter(p => p.agencies.includes(a)).length;
+    return `<button data-agency="${esc(a)}" aria-pressed="${a === 'all'}" class="${a === 'all' ? 'is-active' : ''}" aria-label="${esc(`${name} ${n}명`)}">${esc(name)}<small class="chips__n" aria-hidden="true">${n}</small></button>`;
+  }).join('');
   $('[data-bind="total"]').textContent = Model.people.length;
 
   // ── 렌더링 ──
