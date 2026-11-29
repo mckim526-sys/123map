@@ -77,6 +77,16 @@ test('trial detail lists every defendant of the same trial, then separate trials
   assert.doesNotMatch(DetailView.markup(solo[0], solo[1], 'all'), /class="codefs"/);
 });
 
+test('a remand judgment that was appealed again counts as the Supreme Court stage', () => {
+  // 2심이 1심으로 돌려보낸 판결에 상고하면 대법원 단계 (이완규 안가 회동 위증, 2026-10-22 상고)
+  const stages = [['공소기각', '', '2026.06.22'], ['공소기각 파기·환송', '', '2026.10.21'], ['피고인 상고 제기', '대법원', '2026.10.22']];
+  assert.deepEqual(JSON.parse(JSON.stringify(Progress.of({ status: '2심 파기환송 · 피고인 상고', stages }))), { stage: 3, phase: 'ongoing', label: '대법원 · 상고심 단계' });
+  assert.equal(Progress.of({ status: '대법원 파기환송', stages: [] }).phase, 'unknown');
+  // 상고한 날짜는 '상고 2026.10.22'로 (대법원이 그날 무엇을 한 것처럼 읽히지 않게)
+  const html = DetailView.markup({ id: 'x', name: '가', role: '', agencies: [], records: [] }, { id: 'r', agency: '', title: '', label: '', status: '2심 파기환송 · 피고인 상고', stages, charges: [], members: ['x'], news: [] }, 'all');
+  assert.match(html, /대법원 <time>피고인 상고 2026\.10\.22<\/time>/);
+});
+
 test('list summary puts each person in exactly one outcome group', () => {
   // 가짜 기록으로 갈래 규칙을 시험 (실제 데이터는 재판이 진행되면 바뀜)
   const rec = (...stages) => ({ id: 'x', stages: [0, 1, 2].map(i => stages[i] || ['', '', '']), charges: [] });

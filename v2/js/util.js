@@ -39,6 +39,11 @@ function stageView(stages, i) {
     return { text, court: '', quiet: true }; // 열리지 않은 심급: 재판부·메모 줄 없음
   } else if (!ruled(t) && !/예정/.test(t + (s[2] || '')) && /상고|항소|배당|심리|선고 전|판단 전|미확인/.test(t)) {
     text = '심리 중';
+    // 상소를 낸 날짜만 있는 칸: 날짜 앞에 '상고'·'항소'를 붙여 법원이 그날 무엇을 한 것처럼 읽히지 않게 (2026-11-29)
+    if (dated && /(상고|항소)\s*(제기|제출|장)|^(특검|피고인|쌍방|검사)?\s*(상고|항소)$/.test(t + ' ' + String(s[2] || '').replace(/[\d.\s]+/, ''))) {
+      const who = (t.match(/특검|피고인|쌍방/) || [''])[0];
+      return { text, court, filed: `${who ? who + ' ' : ''}${appeal}` };
+    }
   }
   return { text, court };
 }

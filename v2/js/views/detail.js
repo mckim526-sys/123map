@@ -91,6 +91,7 @@ const DetailView = (() => {
       const tag = { current: '현재', final: '확정' }[state];
       const when = splitWhen(s[2]);
       const view = stageView(record.stages, n - 1);
+      if (view.filed) { when.date = `${view.filed} ${when.date}`; when.extra = when.extra.replace(/^(상고|항소)\s*(제기|제출)$/, ''); } // '대법원 상고 2026.10.22'
       const court = view.quiet ? '' : [view.court, when.extra].filter(Boolean).join(' · '); // 사건번호는 재판부 줄 끝으로
       return `
         <li class="verdict__item is-${state} ${link}"${n === prog.stage ? ' aria-current="step"' : ''}>
@@ -369,6 +370,7 @@ const DetailView = (() => {
     const prog = Progress.of(record), finality = finalityNotice(stages, prog);
     const head = stages.map((s, i) => {
       const w = splitWhen(s[2]), v = stageView(stages, i);
+      if (v.filed && w.date) w.date = `${v.filed} ${w.date}`;
       return `<th scope="col"><span>${stageName(i + 1)}${w.date && finality?.source !== i ? ` · ${esc(w.date)}` : ''}</span><b>${esc(v.text || '기록 없음')}</b>${!v.quiet && v.court ? `<small>${esc(v.court)}</small>` : ''}${finality && i + 1 === prog.stage ? `<small>${finality.label} ${esc(finality.date)}</small>` : ''}</th>`;
     }).join('');
     const rows = record.charges.map(c => `

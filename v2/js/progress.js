@@ -12,7 +12,9 @@ const Progress = (() => {
     const status = record.status || '';
     const stages = (record.stages || []).map(s => s.filter(Boolean).join(' '));
 
-    if (/파기[·\s]*환송/.test(status)) return { stage: null, phase: 'unknown', label: '파기환송 · 환송심 진행 단계 확인 중' };
+    // 파기환송 뒤 환송심 단계는 따로 적지 않으면 알 수 없음 — 단, 파기환송 판결에 다시 상고했으면(2심이 1심으로 돌려보낸 뒤 상고, 이완규 2026-10-22) 대법원 단계
+    const afterRemand = status.replace(/^.*파기[·\s]*환송/, '');
+    if (/파기[·\s]*환송/.test(status) && !/상고(?!\s*(?:없음|없이|여부))/.test(afterRemand)) return { stage: null, phase: 'unknown', label: '파기환송 · 환송심 진행 단계 확인 중' };
 
     // 각 심급 칸이 실제 절차 정보를 담고 있는지
     const reached = stages.map((t, i) => {
