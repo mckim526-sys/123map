@@ -17,11 +17,11 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.css">
   <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@700;900&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/tokens.css?v=20261130-0501">
-  <link rel="stylesheet" href="css/app.css?v=20261130-0501">
+  <link rel="stylesheet" href="css/tokens.css?v=20261130-0900">
+  <link rel="stylesheet" href="css/app.css?v=20261130-0900">
 </head>
 <body>
-  <button class="sheet-backdrop" id="sheetBackdrop" aria-label="재판 상세 닫기" hidden></button>
+  <button class="sheet-backdrop" id="sheetBackdrop" aria-label="재판 상세 닫기" tabindex="-1" hidden></button>
 
   <!-- ① 앱 머리글 (위계 1): 왼쪽 '12·3 이후 흐른 시간'을 누르면 처음 화면(clock.html)으로 -->
   <header class="appbar" id="hero">
@@ -46,7 +46,7 @@
             </nav>
             <label class="searchbox">
               <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.5"/><path d="M13 13l4 4"/></svg>
-              <input id="searchInput" type="search" placeholder="인물·사건·사건번호 검색" aria-label="인물·사건·사건번호 검색" autocomplete="off">
+              <input id="searchInput" type="search" placeholder="인물·사건·사건번호 검색" aria-label="인물·사건·사건번호 검색" autocomplete="off" disabled>
             </label>
           </div>
           <div class="toolbar__row toolbar__row--filter">
@@ -137,9 +137,9 @@
   <!-- 짧은 안내 (예: 선택한 인물에게 해당 특검 사건이 없을 때) -->
   <p class="toast" id="toast" role="status" aria-live="polite" hidden></p>
 
-  <script src="js/config.js?v=20261130-0501"></script>
-  <script src="js/loader.js?v=20261130-0501"></script>
-  <script src="../elapsed-bar.js?v=20261130-0501" defer></script>
-  <script src="../changelog.js?v=20261130-0501" defer></script>
+  <script src="js/config.js?v=20261130-0900"></script>
+  <script src="js/loader.js?v=20261130-0900"></script>
+  <script src="../elapsed-bar.js?v=20261130-0900" defer></script>
+  <script src="../changelog.js?v=20261130-0900" defer></script>
 </body>
 </html>

@@ -6,17 +6,39 @@ const TimelineView = (() => {
     ['23:23', '계엄사령부 포고령 1호 공고'],
     ['12.4 01:03', '국회 본회의, 재석 190명 전원 찬성으로 계엄 해제 요구 결의안 가결'],
     ['12.4 04:26', '대통령, 계엄 해제 방침 발표'],
-    ['12.4 04:27', '국무회의, 계엄 해제안 의결'],
+    ['12.4 04:27~04:29', '국무회의, 계엄 해제안 의결'],
   ];
+
+  const hasFinality = text => /확정(?!\s*(?:여부|전|아님|미확인|되지))/.test(String(text || '').replace(/미\s*확정/g, ''));
 
   function kind(text, upcoming) {
     if (upcoming) return 'upcoming';
     if (/파기|환송/.test(text)) return 'remand';
+    if (hasFinality(text)) return 'final';
     const guilty = /징역|금고|벌금|무기|사형|선고유예|유죄(?!\s*(?:아님|여부|판단\s*(?:전|없음|미확인)))/.test(text);
     if (/무죄|공소기각/.test(text)) return guilty ? 'mixed' : 'acquit';
-    if (/확정/.test(text)) return 'final';
     return guilty ? 'guilty' : 'other';
   }
+
+  const NO_APPEAL = /^(항소|상고)\s*(없음|취하|포기)/;
+  const FILING = /^(항소|상고)(심)?\s*(제출|제기|배당)/;
+  // 1심 기록이 따로 있어도 이 항소심 기일은 법원이 병합한 사건번호로 한 번만 표시합니다.
+  const MERGED_APPEAL = /^서울고법\s+.*\b2026노648\b/;
+
+  function hearingTime(fields) {
+    const source = fields.filter(Boolean).join(' · ');
+    const exact = /(?:(오전|오후)\s*)?(\d{1,2})(?::(\d{2})\b|시(?:\s*(\d{1,2})분)?)/.exec(source);
+    if (exact) {
+      const [, period, hour, minutes, koreanMinutes] = exact;
+      const hours = period ? +hour % 12 + (period === '오후' ? 12 : 0) : +hour;
+      return { label: exact[0], order: hours * 60 + Number(minutes || koreanMinutes || 0) };
+    }
+    const period = source.match(/오전|오후/)?.[0] || '';
+    return { label: period, order: period === '오전' ? 719.5 : period === '오후' ? 1439.5 : 1440 };
+  }
+
+  const ascending = (a, b) => a.date - b.date || a.time.order - b.time.order;
+  const recent = (a, b) => b.date - a.date || a.time.order - b.time.order;
 
   function collect(list, agency, search) {
     const today = todaySeoul();
@@ -25,27 +47,45 @@ const TimelineView = (() => {
       if (agency !== 'all' && r.agency !== agency) continue;
       // 추가 일정의 다섯째 값이 'case'면 사건 기일만 공개됐고 출석 대상은 확인되지 않은 경우입니다.
       [...(r.stages || []).map((s, i) => [s, i === 2 ? '대법원' : (i + 1) + '심']), ...(r.next || []).map(n => [n, n[3] || '환송심'])].forEach(([s, stageLabel]) => {
-        const m = String(s[2] || '').match(/(\d{4})\.(\d{2})\.(\d{2})/);
+        const [result = '', court = '', day = ''] = s;
+        const m = day.match(/(\d{4})\.(\d{2})\.(\d{2})/);
         if (!m) return;
-        const upcoming = /예정/.test(s[2]) || /예정/.test(s[0]) || m[0] > today;
-        if (/보도|제출|배당/.test(s[2]) && !upcoming) return; // 보도·제출일은 법원 판단이 아님
-        if (/없음|포기|취하/.test(s[0] || '') && !/징역|금고|벌금|무죄|유죄/.test(s[0] || '')) return; // 열리지 않은 심급
-        const time = String(s[2] || '').match(/\b\d{1,2}:\d{2}\b/)?.[0] || '';
+        const upcoming = /예정/.test(day) || /예정/.test(result) || m[0] > today;
+        if (!upcoming && (/보도|제출|배당/.test(day) || FILING.test(result))) return;
+        const finality = NO_APPEAL.test(result) && (hasFinality(result) || hasFinality(r.status));
+        if (!finality && /없음|포기|취하/.test(result) && !/징역|금고|벌금|무죄|유죄/.test(result)) return;
+        const text = finality && !hasFinality(result) ? r.status : result;
+        const stage = finality ? result.startsWith('항소') ? '1심' : '2심' : stageLabel;
+        const time = hearingTime([day, court, result]);
         const caseOnly = s[4] === 'case';
-        const key = [m[0], time, s[1], r.family || r.id, stageLabel, s[0], caseOnly].join('|');
+        const merged = stage === '2심' && MERGED_APPEAL.test(court);
+        const key = [m[0], time.order, court, r.agency, stage, caseOnly,
+          merged ? '2026노648' : [r.family || r.id, text, upcoming].join('|')].join('|');
         if (!groups.has(key)) groups.set(key, {
-          date: new Date(+m[1], +m[2] - 1, +m[3]), ymd: m[0], text: s[0], court: s[1],
-          stage: stageLabel, label: r.label, agency: r.agency, upcoming, caseOnly, time, people: [],
+          date: new Date(+m[1], +m[2] - 1, +m[3]), ymd: m[0], text, court: finality ? '' : court,
+          stage, label: merged ? '내란 본류 · 병합 사건' : r.label, agency: r.agency,
+          upcoming, caseOnly, merged, time, people: [],
         });
         const g = groups.get(key);
-        if (!caseOnly && !g.people.some(v => v.p.id === p.id)) g.people.push({ p, caseId: r.id });
+        g.upcoming = g.upcoming && upcoming;
+        if (!caseOnly && !g.people.some(v => v.p.id === p.id && v.caseId === r.id)) {
+          g.people.push({ p, caseId: r.id, label: r.label, text, main: r.family === 'main' });
+        }
       });
     }
     return [...groups.values()];
   }
 
   // 일정 제목: 내부 메모를 빼고, '판단 전'·'선고 전'만 남으면 '심리 중'
-  const tlText = t => dropMemo(t).split(' · ').filter(x => x && !/^(판단|선고) 전$/.test(x)).join(' · ') || '심리 중';
+  const tlText = t => /^((선고|공판) )?결과 확인 중$/.test(t) ? t
+    : dropMemo(t).split(' · ').filter(x => x && !/^(판단|선고) 전$/.test(x)).join(' · ') || '심리 중';
+  const personCount = e => new Set(e.people.map(v => v.p.id)).size;
+  const eventText = e => {
+    if (!e.merged) return tlText(e.text);
+    if (e.upcoming) return tlText(e.text).replace(/ · 내란 본류 항소심에 병합$/, '');
+    const results = new Set(e.people.map(v => tlText(v.text)));
+    return results.size > 1 ? '피고인·사건별 선고' : tlText(e.text);
+  };
   const KIND_LABEL = { upcoming: '예정', remand: '파기환송', acquit: '무죄', final: '확정', guilty: '유죄', mixed: '일부 유죄', other: '절차' };
   const kindLabel = (k, text) => k === 'acquit' && /공소기각/.test(text) ? '공소기각' : KIND_LABEL[k];
   const WEEK = '일월화수목금토';
@@ -61,10 +101,16 @@ const TimelineView = (() => {
   const mine = e => !!sel && e.people.some(v => v.p.id === sel.id);
 
   // 날짜 | 결과 표지 + 결과 · 사건 · 인물 · 재판부
+  function personLink(e, v) {
+    const label = e.merged && !v.main ? ` · ${v.label}` : '';
+    const result = e.merged && !e.upcoming ? ` · ${tlText(v.text)}` : '';
+    return `<button class="pill pill--person ${sel?.id === v.p.id ? 'is-me' : ''}" data-id="${esc(v.p.id)}" data-case-link="${esc(v.caseId)}"${cal.query ? ' data-search-result' : ''}>${avatar(v.p, 'ava--sm')}${esc(v.p.name + label + result)}</button>`;
+  }
+
   const card = e => {
-    const k = kind(e.text, e.upcoming);
+    const text = eventText(e), k = kind(text, e.upcoming);
     const dd = e.upcoming ? dday(e.date) : '';
-    const court = [dropMemo(e.court), e.time].filter(Boolean).join(' · ');
+    const court = [dropMemo(e.court), e.court.includes(e.time.label) ? '' : e.time.label].filter(Boolean).join(' · ');
     return `
     <article class="tl-item ${mine(e) ? 'is-mine' : ''}">
       <div class="tl-item__when">
@@ -73,9 +119,9 @@ const TimelineView = (() => {
         ${dd ? `<span class="tl-dday">${dd}</span>` : ''}
       </div>
       <div class="tl-item__body">
-        <p class="tl-item__result">${k === 'upcoming' ? '' : `<span class="kind kind--${k}">${kindLabel(k, e.text)}</span>`}${esc(tlText(e.text))}</p>
+        <p class="tl-item__result">${k === 'upcoming' ? '' : `<span class="kind kind--${k}">${kindLabel(k, text)}</span>`}${esc(text)}</p>
         <p class="tl-item__meta">${esc(e.stage)} · ${esc(e.label)} · ${esc(e.agency)}${court ? ` · ${esc(court)}` : ''}</p>
-        ${e.caseOnly ? '<p class="caption">사건 기일 · 출석 대상 미확인</p>' : `<div class="tl-item__people">${e.people.map(v => `<button class="pill pill--person ${sel?.id === v.p.id ? 'is-me' : ''}" data-id="${esc(v.p.id)}" data-case-link="${esc(v.caseId)}"${cal.query ? ' data-search-result' : ''}>${avatar(v.p, 'ava--sm')}${esc(v.p.name)}</button>`).join('')}</div>`}
+        ${e.caseOnly ? '<p class="caption">사건 기일 · 출석 대상 미확인</p>' : `<div class="tl-item__people">${e.people.map(v => personLink(e, v)).join('')}</div>`}
       </div>
     </article>`;
   };
@@ -101,8 +147,8 @@ const TimelineView = (() => {
     const now = todaySeoul().slice(0, 7);
     const my = sel ? events.filter(mine) : [];
     if (my.length) { // 선택한 인물: 다가오는 첫 일정, 없으면 가장 최근 일정이 있는 달
-      const up = my.filter(e => e.upcoming).sort((a, b) => a.date - b.date)[0];
-      return (up || my.sort((a, b) => b.date - a.date)[0]).ymd.slice(0, 7);
+      const up = my.filter(e => e.upcoming).sort(ascending)[0];
+      return (up || my.sort(recent)[0]).ymd.slice(0, 7);
     }
     return months.includes(now) ? now : (months.find(m => m >= now) || months[months.length - 1] || now);
   }
@@ -124,13 +170,13 @@ const TimelineView = (() => {
     for (let i = 0; i < lead; i++) cells.push('<span class="cal-cell is-blank" aria-hidden="true"></span>');
     for (let d = 1; d <= days; d++) {
       const ymd = `${cal.month}.${String(d).padStart(2, '0')}`;
-      const list = (byDay.get(ymd) || []).sort((a, b) => mine(b) - mine(a) || b.people.length - a.people.length);
+      const list = (byDay.get(ymd) || []).sort((a, b) => ascending(a, b) || mine(b) - mine(a) || personCount(b) - personCount(a));
       const wd = (lead + d - 1) % 7;
       const show = short ? (list.length > 2 ? 1 : list.length) : Math.min(3, list.length);
-      const evs = list.slice(0, show).map(e => { const k = kind(e.text, e.upcoming);
-        const who = e.caseOnly ? e.label : `${e.people[0].p.name}${e.people.length > 1 ? ` 외 ${e.people.length - 1}` : ''}`;
-        return `<span class="cal-ev cal-ev--${k} ${mine(e) ? 'is-mine' : ''}" title="${esc(who + ' · ' + e.text)}"><i class="cal-dot cal-dot--${k}"></i><b>${esc(who)}</b><span class="cal-ev__t"> ${esc(e.text)}</span></span>`; }).join('');
-      const dots = list.slice(0, 4).map(e => `<i class="cal-dot cal-dot--${kind(e.text, e.upcoming)}"></i>`).join('');
+      const evs = list.slice(0, show).map(e => { const text = eventText(e), k = kind(text, e.upcoming), n = personCount(e);
+        const who = e.caseOnly ? e.label : `${e.people[0].p.name}${n > 1 ? ` 외 ${n - 1}명` : ''}`;
+        return `<span class="cal-ev cal-ev--${k} ${mine(e) ? 'is-mine' : ''}" title="${esc([who, e.time.label, text].filter(Boolean).join(' · '))}"><i class="cal-dot cal-dot--${k}"></i><b>${esc(who)}</b><span class="cal-ev__t"> ${esc(text)}</span></span>`; }).join('');
+      const dots = list.slice(0, 4).map(e => `<i class="cal-dot cal-dot--${kind(eventText(e), e.upcoming)}"></i>`).join('');
       cells.push(`<button class="cal-cell ${list.length ? 'has-ev' : ''} ${list.some(mine) ? 'is-mine' : ''} ${ymd === today ? 'is-today' : ''} ${ymd === cal.day ? 'is-active' : ''} ${wd === 0 ? 'is-sun' : ''}"
         data-tl-day="${ymd}" ${list.length ? '' : 'disabled'} aria-pressed="${ymd === cal.day}" aria-label="${m}월 ${d}일 ${list.length ? `재판 일정 ${list.length}건` : '일정 없음'}">
         <span class="cal-d">${d}</span><span class="cal-evs">${evs}${list.length > show ? `<span class="cal-more">+${list.length - show}건</span>` : ''}</span><span class="cal-dots" aria-hidden="true">${dots}</span></button>`);
@@ -139,7 +185,7 @@ const TimelineView = (() => {
     const prev = i > 0 ? months[i - 1] : months.filter(x => x < cal.month).pop();
     const next = i >= 0 ? months[i + 1] : months.find(x => x > cal.month);
     const dayOn = cal.day && cal.day.startsWith(cal.month);
-    const shown = dayOn ? (byDay.get(cal.day) || []) : [...byDay.values()].flat().sort((a, b) => a.date - b.date);
+    const shown = dayOn ? (byDay.get(cal.day) || []) : [...byDay.values()].flat().sort(ascending);
     const years = [...new Set(months.map(x => x.slice(0, 4)))];
     return `
       <div class="cal-nav">
@@ -158,8 +204,8 @@ const TimelineView = (() => {
   }
 
   function listHtml(events) {
-    const upcoming = events.filter(e => e.upcoming).sort((a, b) => a.date - b.date);
-    const past = events.filter(e => !e.upcoming).sort((a, b) => b.date - a.date);
+    const upcoming = events.filter(e => e.upcoming).sort(ascending);
+    const past = events.filter(e => !e.upcoming).sort(recent);
     return `
       <div class="tl-summary">
         ${upcoming.length ? `<button data-tl-jump="upcoming">다가오는 일정<b>${upcoming.length}</b></button>` : ''}
@@ -244,7 +290,7 @@ const TimelineView = (() => {
     pane.scrollTop = 0;
   }
 
-  // 지금 타임라인에 보이는 일정 수 (카드 제목 배지용)
+  // 전체 기간에서 현재 검색·특검 조건에 맞는 일정 수 (카드 제목 배지용)
   let shownCount = 0;
   return { render, count: () => shownCount, focusCalendar, mode: () => cal.mode };
 })();

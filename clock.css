@@ -31,7 +31,9 @@ a { color: inherit; }
 
 /* 당시 상황 사진 한 장: 오른쪽 절반을 흑백으로 선명하게 채우고 왼쪽(글자 쪽)으로 어둠에 녹아듦 (콘텐츠 뒤) */
 .backdrop { position: fixed; z-index: 0; top: 56px; right: 0; bottom: 0; width: min(62vw, 980px); pointer-events: none;
-  background: url(assets/clock-window.jpg) 50% 40% / cover no-repeat; filter: grayscale(1) contrast(1.08) brightness(.8); opacity: .5; transition: opacity .4s;
+  background: url(assets/clock-window.jpg) 50% 40% / cover no-repeat;
+  background-image: image-set(url(assets/clock-window.webp) type("image/webp"), url(assets/clock-window.jpg) type("image/jpeg"));
+  filter: grayscale(1) contrast(1.08) brightness(.8); opacity: .5; transition: opacity .4s;
   -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 45%); mask-image: linear-gradient(90deg, transparent 0, #000 45%); }
 body.picked .backdrop { opacity: .14; }
 
@@ -296,6 +298,9 @@ body.picked .hero { display: none; }
 .app-loading { position: fixed; z-index: 3; top: 56px; left: 0; right: 0; bottom: 0; display: grid; place-items: center; background: var(--bg-page); color: var(--text-secondary); font-size: var(--fs-body); pointer-events: none; animation: app-loading-in .2s .3s both; }
 .app-loading[hidden] { display: none; }
 .app-loading span::after { content: ''; display: inline-block; width: 1em; text-align: left; animation: app-loading-dots 1.2s steps(4) infinite; }
+.app-loading--failed { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--sp-3); pointer-events: auto; animation: none; }
+.app-loading--failed span::after { content: none; }
+.app-loading button { min-height: var(--h-md); padding-inline: var(--sp-4); border: 1px solid var(--border-default); border-radius: var(--r-sm); background: var(--bg-page); cursor: pointer; }
 @keyframes app-loading-in { from { opacity: 0; } to { opacity: 1; } }
 @keyframes app-loading-dots { 0% { content: ''; } 25% { content: '.'; } 50% { content: '..'; } 75% { content: '...'; } }
 @media (prefers-reduced-motion: reduce) { .app-loading, .app-loading span::after { animation: none; } }

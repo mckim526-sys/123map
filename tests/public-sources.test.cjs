@@ -32,7 +32,7 @@ test('record notes stay within three lines (80 characters)', () => {
 
 // 재판부 칸(심급 stages[i][1], 추가 일정 next[][1])에는 법원·재판부·사건번호·시간만 — 판사 이름(재판장·주심·배석)은 쓰지 않음
 test('court fields do not name judges', () => {
-  const COURT = /법원|지법|고법|지원|재판부|단독|합의|형사|민사|대법|특검/;
+  const COURT = /법원|지법|고법|재판부|단독|합의|형사|민사|대법|특검|^지원$|^[가-힣]{2,}지원$/;
   const STOP = new Set(['확정', '취하', '보도', '선고', '미확인', '진행', '미정', '예정', '심리', '변론', '종결', '기각', '파기', '환송', '미진행', '미도달', '공판', '항소', '상고']);
   const isName = x => /^[가-힣]{2,4}$/.test(x) && !COURT.test(x) && !STOP.has(x);
   const judgeSeg = seg => /^주심\s*[가-힣]{2,4}/.test(seg) || /^[가-힣]{2,4}\s*(재판장|부장판사|판사|대법관)$/.test(seg)

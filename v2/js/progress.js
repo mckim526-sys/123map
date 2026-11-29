@@ -3,6 +3,7 @@ const Progress = (() => {
   const UNCERTAIN = /미확인|확인 중|대조 중|여부/;
   const PROCEDURE = /징역|벌금|무죄|유죄|공소기각|집행유예|공판|결심|구형|변론 종결|선고 예정|심리 예정|심리 중|심리 확인|상고 제출|항소 제기|상고 제기|원심 확정/;
   const isFinal = t => /확정/.test(t) && !/확정\s*(여부|미확인|전)|미확정/.test(t);
+  const namedFinalStage = t => Number((t.match(/([123])심\s*확정/) || t.match(/([123])심[^·]*확정/))?.[1] || 0);
 
   function of(record) {
     const given = record.progress;
@@ -21,9 +22,9 @@ const Progress = (() => {
     });
 
     if (isFinal(status)) {
-      const named = status.match(/([123])심[^·]*확정/);
-      const lastFinal = stages.reduce((acc, t, i) => isFinal(t) ? i + 1 : acc, 0);
-      const stage = named ? +named[1] : (/대법원/.test(status) ? 3 : lastFinal || Math.max(...reached, 0));
+      // '항소 없음 · 1심 확정'은 2심 칸에 기록되어도 1심이 마지막 판단입니다.
+      const lastFinal = stages.reduce((acc, t, i) => isFinal(t) ? namedFinalStage(t) || i + 1 : acc, 0);
+      const stage = namedFinalStage(status) || (/대법원/.test(status) ? 3 : lastFinal || Math.max(...reached, 0));
       return { stage: stage || null, phase: 'final', label: stage ? `${stageName(stage)} 확정` : '확정 · 최종 심급 확인 중' };
     }
 

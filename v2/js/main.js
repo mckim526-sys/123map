@@ -11,12 +11,14 @@
   const egoOn = () => S.view === 'map' && isMobile() && S.mobileMode === 'ego';
   // sheet: 모바일 상세 시트 높이 — 'half'(관계도가 위에 보임) / 'full'
   let graphSize = '';
-  let searchTarget = null;
+  let detailOpener = null;
+  let returningFromDetail = false;
   const searchInput = $('#searchInput');
+  const detailPanel = $('#detail');
 
   // ── 필터 칩 생성 ──
   $('#agencyFilter').innerHTML = ['all', ...Model.agencies]
-    .map(a => `<button data-agency="${esc(a)}" class="${a === 'all' ? 'is-active' : ''}">${a === 'all' ? '전체' : esc(a)}</button>`).join('');
+    .map(a => `<button data-agency="${esc(a)}" aria-pressed="${a === 'all'}" class="${a === 'all' ? 'is-active' : ''}">${a === 'all' ? '전체' : esc(a)}</button>`).join('');
   $('[data-bind="total"]').textContent = Model.people.length;
 
   // ── 렌더링 ──
@@ -60,9 +62,10 @@
     }
     // 목록·타임라인에서는 관계도 안내 대신 보기별 설명을 표시
     if (S.view === 'list' && !search.query) $('#mapContext').textContent = '인물마다 대표 사건의 최근 판단과 진행 단계를 보여 줍니다 · 누르면 재판 상세가 열립니다';
-    if (S.view === 'timeline') $('#mapContext').textContent = '선고·확정·결심·예정 일정을 달력으로 · 날짜를 누르면 그날 일정을 모아 봅니다 · 함께 선고된 피고인은 한 항목';
+    if (S.view === 'timeline') $('#mapContext').textContent = '위 건수는 전체 기간 기준입니다. 달이나 날짜를 고르면 해당 일정이 아래에 표시됩니다.';
     if (S.view === 'night') $('#mapContext').textContent = '2024년 12월 3일 밤, 어디서 무슨 일이 있었나 · 장소를 누르면 그곳의 일과 이어지는 재판을 봅니다';
     $('#viewTitle').textContent = { map: '인물·사건 연결 지도', list: '재판 목록', timeline: '재판 타임라인', night: '그날 밤, 장소별로' }[S.view];
+    syncSheetAccessibility();
   }
 
   // 목록·타임라인으로 넘어가면 선택한 인물이 보이는 위치로 스크롤
@@ -86,7 +89,11 @@
 
   // 특검 필터 적용 — 상세가 열려 있으면 그 인물의 해당 특검 사건으로 바꾸고, 없으면 상세를 닫음
   function setAgencyChips() {
-    $$('[data-agency]').forEach(v => v.classList.toggle('is-active', v.dataset.agency === S.agency));
+    $$('[data-agency]').forEach(v => {
+      const on = v.dataset.agency === S.agency;
+      v.classList.toggle('is-active', on);
+      v.setAttribute('aria-pressed', on);
+    });
   }
   function applyAgency(agency) {
     S.agency = agency;
@@ -106,7 +113,7 @@
       const rec = p.records.find(r => r.id === S.caseId && (agency === 'all' || r.agency === agency))
         || p.records.find(r => r.agency === agency);
       if (rec) {
-        history.replaceState(null, '', `#person/${p.id}/${rec.id}`);
+        history.replaceState(history.state, '', `#person/${p.id}/${rec.id}`);
         return select(p.id, rec.id);
       }
       toast(`${p.name}에게는 ${agency} 사건이 없어 상세를 닫았습니다`);
@@ -136,16 +143,25 @@
       const id = decodeURIComponent(parts[1]), cid = parts[2] ? decodeURIComponent(parts[2]) : '';
       const p = Model.people.find(v => v.id === id);
       if (!p?.records?.length) return null;
-      return { id: p.id, caseId: (p.records.find(r => r.id === cid) || p.records[0]).id };
+      const record = p.records.find(r => r.id === cid);
+      return { id: p.id, caseId: (record || p.records[0]).id, missingCase: !!cid && !record };
     } catch { return null; }
   }
 
   // 현재 주소를 화면 상태로 반영
   function applyRoute() {
+    returningFromDetail = false;
     const person = personRoute(location.hash);
     // 바깥(clock.html의 링크·주소)에서 인물 주소로 들어오면 늘 관계도에서 엶. 지도 안에서 고른 인물은 보던 보기 그대로(go()는 hashchange 없음)
     const fromParent = window.ROUTE_FROM_PARENT; window.ROUTE_FROM_PARENT = false;
-    if (person) { if (fromParent && S.view !== 'map') setView('map'); return select(person.id, person.caseId); }
+    if (person) {
+      if (fromParent && S.view !== 'map') setView('map');
+      if (person.missingCase) {
+        history.replaceState(history.state, '', `#person/${person.id}/${person.caseId}`);
+        toast('요청한 사건을 찾지 못해 이 인물의 첫 재판을 표시합니다.');
+      }
+      return select(person.id, person.caseId);
+    }
     const view = location.hash.slice(1) || 'map';
     if (VIEWS.includes(view) && view !== S.view) setView(view);
     if (!location.hash || location.hash === '#start') { // 처음 화면은 clock (안에 들어가 있으면 관계도)
@@ -156,15 +172,15 @@
     if (start && S.view !== 'map') setView('map');
     if (start) history.replaceState(null, '', '#map'); // 알 수 없는 주소는 전체 관계도
     if (start) {
-      S.agency = 'all'; S.query = ''; searchInput.value = ''; searchTarget = null;
-      $$('[data-agency]').forEach(v => v.classList.toggle('is-active', v.dataset.agency === 'all'));
+      S.agency = 'all'; S.query = ''; searchInput.value = ''; detailOpener = null;
+      setAgencyChips();
     }
     S.intro = false; // 두 인물 오프닝은 clock.html이 맡음
-    const returnToSearch = S.detailOpen && S.query && searchTarget;
+    const returnToOpener = S.detailOpen && detailOpener;
     hideDetail();
     render();
     MapView.centerOnMobile(S.agency);
-    if (returnToSearch) restoreSearchFocus();
+    if (returnToOpener) restoreOpenerFocus();
   }
 
   // ── 상세 열기/닫기 ──
@@ -181,6 +197,7 @@
     document.body.classList.add('has-detail');
     setSheet(S.sheet);
     DetailView.show(p, rec, S.agency);
+    $$('.case-tabs [role="tab"]', detailPanel).forEach(tab => { tab.tabIndex = tab.getAttribute('aria-selected') === 'true' ? 0 : -1; });
     render();
     revealSelection();
     MapView.centerOnMobile(S.agency);
@@ -188,7 +205,11 @@
 
   function open(id, cid, keyboard = false) {
     const p = Model.get(id);
-    history.pushState(null, '', `#person/${p.id}${cid ? '/' + cid : ''}`);
+    const previous = history.state?.detailReturn;
+    const hash = location.hash;
+    const detailReturn = previous ? { hash: previous.hash, depth: previous.depth + 1 }
+      : VIEWS.includes(hash.slice(1)) ? { hash, depth: 1 } : null;
+    history.pushState(detailReturn ? { detailReturn } : null, '', `#person/${p.id}${cid ? '/' + cid : ''}`);
     select(p.id, cid);
     if (keyboard) {
       const title = $('#detail .case-card__title');
@@ -203,16 +224,32 @@
     return $$('[data-search-result]').filter(button => button.getClientRects().length);
   }
 
-  function restoreSearchFocus() {
-    const button = searchTarget && searchControls().find(control =>
-      control.dataset.id === searchTarget.id && control.dataset.caseLink === searchTarget.caseId);
+  function restoreOpenerFocus() {
+    const button = detailOpener && $$('[data-id]', $('.board')).find(control =>
+      control.dataset.id === detailOpener.id && control.dataset.caseLink === detailOpener.caseId && control.getClientRects().length);
     (button || searchInput).focus();
   }
 
   function hideDetail() {
     S.detailOpen = false;
     document.body.classList.remove('has-detail', 'sheet-half', 'sheet-full');
-    $('#sheetBackdrop').hidden = true;
+    syncSheetAccessibility();
+  }
+
+  const fullSheet = () => S.detailOpen && S.sheet === 'full' && isMobile() && S.view !== 'night';
+  function syncSheetAccessibility() {
+    const modal = fullSheet();
+    $('.board').inert = modal;
+    $('#hero').inert = modal;
+    $('#sheetBackdrop').hidden = !modal;
+    if (modal) {
+      detailPanel.setAttribute('role', 'dialog');
+      detailPanel.setAttribute('aria-modal', 'true');
+      detailPanel.setAttribute('aria-label', '재판 상세');
+      if (!detailPanel.contains(document.activeElement) && !$('dialog[open]')) $('.sheet-handle', detailPanel)?.focus();
+    } else {
+      for (const attr of ['role', 'aria-modal', 'aria-label']) detailPanel.removeAttribute(attr);
+    }
   }
 
   // ── 모바일 상세 시트 ──
@@ -221,8 +258,8 @@
     S.sheet = state;
     document.body.classList.toggle('sheet-half', state === 'half');
     document.body.classList.toggle('sheet-full', state === 'full');
-    $('#sheetBackdrop').hidden = !(S.detailOpen && state === 'full');
     $('.sheet-handle')?.setAttribute('aria-expanded', state === 'full');
+    syncSheetAccessibility();
   }
 
   // 손잡이(버튼): 탭·Enter·Space 모두 click 하나로 반/전체 전환
@@ -287,12 +324,17 @@
 
   // 상세를 닫으면 지금 보기의 주소(#map · #list · #timeline · #night)로
   function closeDetail(restoreFocus = true) {
+    const previous = history.state?.detailReturn;
+    if (restoreFocus && previous && (previous.hash === '#' + S.view || (previous.hash === '#night' && S.view === 'map'))) {
+      if (!returningFromDetail) { returningFromDetail = true; history.go(-previous.depth); }
+      return;
+    }
     hideDetail();
     history.replaceState(null, '', '#' + S.view);
     S.intro = false;
     render();
     MapView.centerOnMobile(S.agency);
-    if (restoreFocus && S.query && searchTarget) restoreSearchFocus();
+    if (restoreFocus && detailOpener) restoreOpenerFocus();
   }
 
   // 사건 강조만 해제: 관계도 선은 모두 평소대로, 뱃지·사건 탭의 검정 표시도 끔 (상세 내용은 그대로)
@@ -334,18 +376,25 @@
     if (t.closest('.group-tag.is-active[data-case-link], .case-tabs .is-active[data-case]')) return clearCase();
     const caseLink = t.closest('[data-case-link]');
     if (caseLink) {
-      // 그날 밤 화면엔 사건 기록 패널이 없음 → 관계도에서 재판 상세를 엶 (주소를 #map으로 한 번 거쳐 바깥 머리글 탭도 관계도로)
-      if (S.view === 'night') { setView('map'); history.replaceState(null, '', '#map'); }
+      // 장면 주소는 뒤로 가기에 남기고 재판 상세는 관계도에서 엶
+      if (S.view === 'night') setView('map');
       const fromSearch = S.query && caseLink.hasAttribute('data-search-result');
-      if (fromSearch) searchTarget = { id: caseLink.dataset.id, caseId: caseLink.dataset.caseLink };
-      return open(caseLink.dataset.id, caseLink.dataset.caseLink, fromSearch && e.detail === 0);
+      if (!S.detailOpen || fromSearch) detailOpener = { id: caseLink.dataset.id, caseId: caseLink.dataset.caseLink };
+      return open(caseLink.dataset.id, caseLink.dataset.caseLink, e.detail === 0);
     }
     const person = t.closest('[data-id]');
     // 두 번 누르면 취소: 관계도에서 지금 선택한 인물을 다시 누르면 선택 해제(상세 닫힘)
     if (person && S.detailOpen && person.dataset.id === S.selected && person.closest('#nodeLayer')) return closeDetail();
-    if (person) return open(person.dataset.id);
+    if (person) {
+      if (!S.detailOpen) detailOpener = { id: person.dataset.id };
+      return open(person.dataset.id, '', e.detail === 0);
+    }
     const tab = t.closest('[data-case]');
-    if (tab) return open(S.selected, tab.dataset.case); // 관계도는 다시 배치하지 않고 그 사건 무리만 강조
+    if (tab) {
+      open(S.selected, tab.dataset.case);
+      if (e.detail === 0) $('.case-tabs [aria-selected="true"]', detailPanel)?.focus();
+      return;
+    }
     if (t.closest('[data-compare]')) {
       const p = Model.get(S.selected);
       DetailView.compare(p, p.records.find(r => r.id === S.caseId), S.agency);
@@ -365,7 +414,7 @@
     const query = searchInput.value.trim();
     if (query === S.query) return;
     S.query = query;
-    searchTarget = null;
+    detailOpener = null;
     if (query) leaveIntro();
     if (S.detailOpen && query) {
       const search = Model.search(S.agency, query);
@@ -408,7 +457,10 @@
   $$('button[data-view]').forEach(b => b.addEventListener('click', () => {
     setView(b.dataset.view);
     if (S.view !== 'map') S.intro = false;
-    if (!personRoute(location.hash)) history.replaceState(null, '', '#' + S.view);
+    if (S.view === 'night' && S.detailOpen) {
+      hideDetail();
+      history.pushState(null, '', '#night');
+    } else if (!personRoute(location.hash)) history.replaceState(null, '', '#' + S.view);
     render();
     $('#listPane').scrollTop = 0; $('#timelinePane').scrollTop = 0;
     if (S.view === 'timeline') TimelineView.focusCalendar(); // 타임라인 탭 → 달력 맨 위
@@ -417,6 +469,27 @@
 
   document.addEventListener('keydown', e => {
     if (e.isComposing || e.keyCode === 229) return;
+    if (e.key === 'Tab' && fullSheet() && !$('dialog[open]')) {
+      const controls = $$('a[href],button,summary,[tabindex]', detailPanel)
+        .filter(el => !el.disabled && el.tabIndex >= 0 && el.getClientRects().length);
+      const [first] = controls;
+      const last = controls.at(-1);
+      const active = document.activeElement;
+      if (first && (e.shiftKey ? active === first : active === last)) {
+        e.preventDefault();
+        (e.shiftKey ? last : first).focus();
+      }
+    }
+    const caseTab = e.target.closest?.('.case-tabs [role="tab"]');
+    if (caseTab && ['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.key)) {
+      const tabs = $$('.case-tabs [role="tab"]', detailPanel);
+      const at = tabs.indexOf(caseTab);
+      const next = e.key === 'Home' ? 0 : e.key === 'End' ? tabs.length - 1
+        : (at + (e.key === 'ArrowRight' ? 1 : tabs.length - 1)) % tabs.length;
+      e.preventDefault();
+      if (next !== at) tabs[next].click();
+      return;
+    }
     if (e.key === 'Escape' && S.detailOpen && !document.querySelector('dialog[open]')) closeDetail();
     if ((e.key === 'Enter' || e.key === ' ') && e.target.dataset?.edge !== undefined) {
       e.preventDefault(); openLink(e.target.dataset.from, e.target.dataset.to);
@@ -440,4 +513,9 @@
 
   Dialogs.init();
   applyRoute();
+  searchInput.disabled = false;
+  window.TRIAL_MAP_READY = true;
+  if (window.parent !== window) {
+    try { window.parent.dispatchEvent(new CustomEvent('123map:ready', { detail: window })); } catch {}
+  }
 })();

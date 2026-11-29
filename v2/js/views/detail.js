@@ -8,10 +8,12 @@ const DetailView = (() => {
 
   // 판단이 실제로 나온 마지막 심급 ("항소심 판단 전", "판단 미확인" 등은 제외)
   const PENDING = /판단 전|선고 전|미확인|확인 중|대조 중|해당 없음|미도달|없음|취하|^\s*[-–—]?\s*$/;
+  const NO_REVIEW = /^(항소|상고)(심)?\s*(없음|없이|취하|포기)/;
   const rulingKind = t => /무죄|공소기각|면소/.test(t) ? 'acquit' : /유죄|징역|벌금/.test(t) ? 'guilty' : 'other';
   const rulingSummary = text => String(text || '').trim().split(/\.(?:\s|$)|\s+[—–-]\s+/, 1)[0];
 
   function isPendingRuling(text) {
+    if (NO_REVIEW.test(rulingSummary(text))) return true;
     if (!PENDING.test(text || '')) return false;
     // 판단 뒤의 확인 메모 때문에 이미 선고된 판단까지 숨기지 않습니다.
     const summary = rulingSummary(text);
@@ -57,11 +59,23 @@ const DetailView = (() => {
     return { date: ymd ? ymd + (planned ? ' 예정' : '') : '', extra: rest };
   }
 
+  // 상소하지 않아 확정된 날짜는 실제 판단이 나온 심급에 붙입니다.
+  function finalityNotice(stages, progress) {
+    if (progress.phase !== 'final' || !progress.stage) return null;
+    const stage = progress.stage;
+    const source = stages.findIndex(([text, , when], i) =>
+      i >= stage && NO_REVIEW.test(text || '') && Number(text?.match(/([123])심\s*확정/)?.[1]) === stage && splitWhen(when).date);
+    if (source < 0) return null;
+    const { date, extra } = splitWhen(stages[source][2]);
+    return { source, date, label: /보도/.test(extra) ? '확정 확인 보도' : '확정일' };
+  }
+
   // 대법원이 파기환송한 사건인가 (선고가 나온 경우만 — '예정'이면 아님)
   const isRemanded = record => /파기[·\s]*환송/.test(record.stages?.[2]?.[0] || '') && !/예정/.test(record.stages?.[2]?.[2] || '');
 
   function verdictTimeline(record) {
     const prog = Progress.of(record);
+    const finality = finalityNotice(record.stages, prog);
     const remand = isRemanded(record); // 1·2심·대법원은 모두 끝남 → '현재'는 아래 환송심 일정에 붙임
     const rows = [0, 1, 2].map(i => {
       const s = record.stages[i] || ['', '', ''];
@@ -82,9 +96,10 @@ const DetailView = (() => {
         <li class="verdict__item is-${state} ${link}"${n === prog.stage ? ' aria-current="step"' : ''}>
           <span class="verdict__mark" aria-hidden="true">${state === 'done' ? '✓' : n}</span>
           <div class="verdict__text">
-            <p class="verdict__stage">${stageName(n)}${when.date ? ` <time>${esc(when.date)}</time>` : ''}${tag ? `<span class="verdict__tag">${tag}</span>` : ''}</p>
+            <p class="verdict__stage">${stageName(n)}${when.date && finality?.source !== i ? ` <time>${esc(when.date)}</time>` : ''}${tag ? `<span class="verdict__tag">${tag}</span>` : ''}</p>
             <b class="verdict__result${view.text === '—' ? ' is-dash' : ''}">${esc(view.text || '기록 없음')}</b>
             ${court ? `<span class="verdict__court">${esc(court)}</span>` : ''}
+            ${finality && n === prog.stage ? `<span class="verdict__court">${finality.label} <time>${esc(finality.date)}</time></span>` : ''}
           </div>
         </li>`;
     }).join('');
@@ -250,9 +265,10 @@ const DetailView = (() => {
   // 나란히 비교: 혐의(행) × 심급(열) 표
   function compare(person, record) {
     const stages = [0, 1, 2].map(i => record.stages[i] || ['', '', '']);
+    const prog = Progress.of(record), finality = finalityNotice(stages, prog);
     const head = stages.map((s, i) => {
       const w = splitWhen(s[2]), v = stageView(stages, i);
-      return `<th scope="col"><span>${stageName(i + 1)}${w.date ? ` · ${esc(w.date)}` : ''}</span><b>${esc(v.text || '기록 없음')}</b>${!v.quiet && v.court ? `<small>${esc(v.court)}</small>` : ''}</th>`;
+      return `<th scope="col"><span>${stageName(i + 1)}${w.date && finality?.source !== i ? ` · ${esc(w.date)}` : ''}</span><b>${esc(v.text || '기록 없음')}</b>${!v.quiet && v.court ? `<small>${esc(v.court)}</small>` : ''}${finality && i + 1 === prog.stage ? `<small>${finality.label} ${esc(finality.date)}</small>` : ''}</th>`;
     }).join('');
     const rows = record.charges.map(c => `
       <tr>

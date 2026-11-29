@@ -12,11 +12,11 @@ const fs = require('fs'), vm = require('vm'), path = require('path');
 const args = process.argv.slice(2);
 const c = {}; vm.runInNewContext(fs.readFileSync(path.join(__dirname, '..', 'reader-data.js'), 'utf8') + ';this.p=persons', c);
 
-const kst = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
-const today = (args[args.indexOf('--date') + 1] && args.includes('--date')) ? args[args.indexOf('--date') + 1] : kst;
+const kst = new Date(Date.now() + 9 * 3600e3).toISOString();
+const today = (args[args.indexOf('--date') + 1] && args.includes('--date')) ? args[args.indexOf('--date') + 1] : kst.slice(0, 10);
 const day = d => Date.parse(d + 'T00:00:00Z') / 864e5;
 const T = day(today);
-const kstHour = new Date(Date.now() + 9 * 3600e3).getUTCHours();
+const kstHour = Number(kst.slice(11, 13));
 const evening = args.includes('--evening') || (!args.includes('--morning') && !args.includes('--date') && kstHour >= 18);
 const ymdOf = s => ((s[2] || '').match(/(\d{4})\.(\d{2})\.(\d{2})/) || []).slice(1).join('-');
 const planned = s => /예정/.test((s[0] || '') + (s[2] || ''));
@@ -24,7 +24,7 @@ const VERDICT = /징역|금고|벌금|무죄|유죄|공소기각|집행유예|�
 const OPEN = s => !s || !s[0] || /^(미확인|미도달(\s*확인 당시)?|판단 전|선고 결과 미확인|판결 미확인)$/.test(s[0].trim());
 const STAGE = ['1심', '2심', '대법원'];
 
-const out = { date: today, check: [], appeal: [], overdue: [], upcoming: [] };
+const out = { date: today, checkedAt: kst.slice(0, 16).replace('T', ' '), check: [], appeal: [], overdue: [], upcoming: [] };
 for (const p of c.p) for (const r of p.records) {
   const st = r.stages || [];
   const stages = st.map((s, i) => ({ s, stage: STAGE[i], i }));
@@ -34,10 +34,13 @@ for (const p of c.p) for (const r of p.records) {
     const caseOnly = s[4] === 'case';
     const slot = i ?? `${stage}:${(s[2] || '').match(/\b\d{1,2}:\d{2}\b/)?.[0] || s[0]}`;
     const key = [r.family || r.id, slot, d].join('|');
-    const item = () => ({ key, date: d, stage, text: s[0], court: s[1] || '', label: r.label, agency: r.agency, people: [], record: r.id, ...(caseOnly ? { caseOnly } : {}) });
-    const push = list => {
-      let it = list.find(x => x.key === key);
-      if (!it) { it = item(); list.push(it); }
+    const push = (list, groupKey = key) => {
+      let it = list.find(x => x.key === groupKey);
+      if (!it) {
+        it = { key: groupKey, date: d, stage, text: s[0], court: s[1] || '', label: r.label, agency: r.agency,
+          people: [], record: r.id, ...(caseOnly ? { caseOnly } : {}) };
+        list.push(it);
+      }
       if (!caseOnly && !it.people.some(v => v.id === p.id)) it.people.push({ id: p.id, name: p.name, record: r.id });
     };
     const dd = day(d) - T;
@@ -46,7 +49,8 @@ for (const p of c.p) for (const r of p.records) {
       else if (dd < -2) push(out.overdue);
       else if (dd <= 7) push(out.upcoming);
     } else if (i < 2 && VERDICT.test(s[0] || '') && !/확정/.test(s[0] || '') && dd <= -7 && dd >= -14 && OPEN(st[i + 1])) {
-      push(out.appeal);
+      // 함께 선고받았어도 항소 확인에는 각 피고인에게 내려진 결과를 사용합니다.
+      push(out.appeal, `${key}|${s[0]}`);
     }
   });
 }

@@ -58,8 +58,8 @@
   const sorted = p => [...p.records].sort((a, b) => (CASE_RANK[a.id] ?? 9) - (CASE_RANK[b.id] ?? 9) || (AGENCY_RANK[a.agency] ?? 9) - (AGENCY_RANK[b.agency] ?? 9) || trialIds(p, b).length - trialIds(p, a).length);
 
   // ── 가운데 두 사람 ── (사진 교체: file·위치·출처 표기)
-  const FIG_PHOTO = {yoon: {file: 'clock-yoon.jpg', pos: '50% 25%', credit: ''}, keon: {file: 'clock-keon.jpg', pos: '50% 35%', credit: ''}};
-  const figFace = p => { const o = FIG_PHOTO[p.id]; return o ? `<span class="fig-photo"><img class="fig-img" src="assets/${esc(o.file)}" alt="${esc(p.name)}" style="object-position:${esc(o.pos)}">${o.credit ? `<span class="fig-credit">${esc(o.credit)}</span>` : ''}</span>` : `<span class="fig-photo">${face(p, 'fig-img')}</span>`; };
+  const FIG_PHOTO = {yoon: {file: 'clock-yoon', pos: '50% 25%', credit: ''}, keon: {file: 'clock-keon', pos: '50% 35%', credit: ''}};
+  const figFace = p => { const o = FIG_PHOTO[p.id]; return o ? `<span class="fig-photo"><picture><source srcset="assets/${esc(o.file)}.webp" type="image/webp"><img class="fig-img" src="assets/${esc(o.file)}.jpg" alt="${esc(p.name)}" style="object-position:${esc(o.pos)}"></picture>${o.credit ? `<span class="fig-credit">${esc(o.credit)}</span>` : ''}</span>` : `<span class="fig-photo">${face(p, 'fig-img')}</span>`; };
   const stage = document.getElementById('stage'), list = document.getElementById('cases');
   const FIGS = ['yoon', 'keon'].map(id => byId.get(id));
   stage.innerHTML = FIGS.map(p => `
@@ -91,11 +91,11 @@
             <span class="chev" aria-hidden="true">→</span>
           </a>
         </li>`; }).join('')}</ol>`;
-    try { history.replaceState(null, '', '#' + current); } catch {}
   }
   stage.addEventListener('click', e => {
     const b = e.target.closest('.fig'); if (!b) return;
     current = current === b.dataset.fig ? null : b.dataset.fig; renderCases();
+    history.replaceState(null, '', current ? '#' + current : location.pathname + location.search);
     // 사진을 고르면 큰 시간·문장이 접혀 화면 구성이 바뀜 → 스크롤 위치를 새로 맞춰야 사건 목록 위쪽이 머리글(56px)에 가리지 않음
     //  · 넓은 화면: 맨 위로(사진과 사건 목록이 처음부터 보임)
     //  · 좁은 화면: 고른 사진 줄을 머리글 바로 아래로 — 사진 카드가 줄어드는 움직임(0.5초)이 끝난 뒤 실제 위치로 계산
@@ -108,9 +108,15 @@
   // 머리글 '12·3 재판 지도'·'처음'을 누르면 언제나 같은 처음 화면(사진 선택 해제)으로 (clock-app.js가 보냄)
   addEventListener('clock:home', () => { current = null; renderCases(); });
   // #yoon 으로 시작 상태 복원 (예전 주소 #yoon/<사건>도 사건 목록까지)
-  const [h1] = location.hash.slice(1).split('/').map(decodeURIComponent);
-  if (byId.has(h1) && FIGS.some(p => p.id === h1)) current = h1;
-  renderCases();
+  function restoreHomeFigure() {
+    if (/^#(?:map|list|timeline|night)$|^#person\//.test(location.hash)) return;
+    let id = '';
+    try { id = decodeURIComponent(location.hash.slice(1).split('/')[0]); } catch {}
+    current = FIGS.some(p => p.id === id) ? id : null;
+    renderCases();
+  }
+  addEventListener('hashchange', restoreHomeFigure);
+  restoreHomeFigure();
 
   // ── 다가오는 선고 ── 앞으로 7일 안의 '선고 예정'(없으면 가장 가까운 3건). 같은 날 같은 사건의 피고인은 한 줄로
   (function renderWeek() {
@@ -121,9 +127,11 @@
     persons.forEach(p => p.records.forEach(r => (r.stages || []).forEach((s, i) => {
       const d = ((s[2] || '').match(/\d{4}\.\d{2}\.\d{2}/) || [])[0];
       if (!d || d < today || !/선고 예정/.test(s[0] || '')) return;
-      const key = [d, r.family || r.id, i].join('|');
+      const family = i === 1 && /\b2026노648\b/.test(s[1]) ? 'main' : r.family || r.id;
+      const key = [d, family, i].join('|');
       const g = groups.get(key) || { d, i, r, time: ((s[2] || '').match(/\b\d{1,2}:\d{2}\b/) || [''])[0], court: s[1] || '', people: [] };
-      g.people.push({ p, r }); groups.set(key, g);
+      if (!g.people.some(v => v.p.id === p.id)) g.people.push({ p, r });
+      groups.set(key, g);
     })));
     const all = [...groups.values()].sort((a, b) => a.d.localeCompare(b.d) || (a.time || '99').localeCompare(b.time || '99'));
     if (!all.length) return;

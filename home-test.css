@@ -45,6 +45,8 @@ body.in-app { overflow: hidden; }
 body.in-app .wrap, body.in-app .backdrop { display: none; }
 .app-loading { position: fixed; z-index: 3; top: 56px; left: 0; right: 0; bottom: 0; display: grid; place-items: center; background: var(--bg-page); color: var(--text-secondary); pointer-events: none; animation: mh-fade .2s .3s both; }
 .app-loading[hidden] { display: none; }
+.app-loading--failed { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--sp-3); pointer-events: auto; animation: none; }
+.app-loading button { min-height: var(--h-md); padding-inline: var(--sp-4); border: 1px solid var(--border-default); border-radius: var(--r-sm); background: var(--bg-page); color: var(--text-primary); cursor: pointer; }
 .fx-ghost { position: fixed; z-index: calc(var(--z-sheet) - 1); margin: 0; object-fit: cover; border-radius: var(--r-md); pointer-events: none; transform-origin: 50% 50%; will-change: transform, opacity; }
 body.fx-entering .app-frame { clip-path: circle(0 at 50% 50%); }
 

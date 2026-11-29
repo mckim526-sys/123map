@@ -35,9 +35,11 @@
   persons.forEach(p => p.records.forEach(r => (r.stages || []).forEach((s, i) => {
     const d = dateOf(s);
     if (!d || d < TODAY || !/선고 예정/.test(s[0] || '')) return;
-    const key = [d, r.family || r.id, i].join('|');
+    const family = i === 1 && /\b2026노648\b/.test(s[1]) ? 'main' : r.family || r.id;
+    const key = [d, family, i].join('|');
     const g = groups.get(key) || {d, i, r, time: timeOf(s), people: []};
-    g.people.push({p, r}); groups.set(key, g);
+    if (!g.people.some(v => v.p.id === p.id)) g.people.push({p, r});
+    groups.set(key, g);
   })));
   const upcoming = [...groups.values()].sort((a, b) => a.d.localeCompare(b.d) || (a.time || '99').localeCompare(b.time || '99'));
 

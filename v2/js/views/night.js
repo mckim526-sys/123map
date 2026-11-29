@@ -53,7 +53,7 @@ const NightView = (() => {
     ['night', '23:33', 'assembly', '국회 상황 확인과 후속 통화', [
       ['1심 재판부 판단', '윤 대통령이 23:33쯤 이진우 사령관에게 국회 주변 상황을 물었고, 이후 00:32~00:36쯤 통화에서 본회의장에 있는 국회의원을 끌어내라는 취지로 지시했다고 판단했습니다.'],
       ['윤석열 측 주장', '의원들을 끌어내라는 지시를 한 사실이 없다고 주장했습니다.'],
-    ], 'verdict', '788~793'],
+    ], 'verdict', '67, 788~793'],
     ['night', '23:37', 'assembly', '국회의원까지 출입 통제 지시', '판결문에는 계엄 포고령을 근거로 국회의원을 포함한 모든 사람의 국회 출입을 통제하라는 지시가 내려졌다고 적혀 있습니다.', 'verdict', '57~58'],
     ['night', '23:49', 'assembly', '국회에 헬기 12대 착륙', '판결문은 707특임단 등 96명을 태운 헬기 12대가 00:11쯤까지 국회의사당 뒤 운동장에 차례로 내렸다고 기록합니다.', 'verdict', '72'],
     ['night', '00:24', 'assembly', '수방사 선발대 국회 진입', '판결문은 수방사 35특임대대 선발대가 국회 7문 옆 담을 넘어 들어갈 때 경찰이 도왔다고 기록합니다.', 'verdict', '64'],
@@ -62,17 +62,18 @@ const NightView = (() => {
     ['night', '00:40', 'nec', '선관위에 3공수여단 도착', '판결문은 3공수여단 병력 138명이 01:08쯤까지 선관위 과천청사에 도착했고, 이 중 52명이 1층 로비를 점거했다고 기록합니다.', 'verdict', '96'],
     ['night', '01:03', 'assembly', '계엄 해제 요구안 가결', [
       ['판결문 기록', '00:49쯤 본회의가 열려 01:01쯤 해제 요구안이 상정됐고, 01:03쯤 재석 의원 190명 전원의 찬성으로 가결됐습니다.'],
-      ['국회 회의록', '찬성 190명은 더불어민주당 153명, 국민의힘 18명, 조국혁신당 12명, 진보당 2명, 개혁신당·기본소득당·사회민주당 각 1명, 무소속 2명(우원식 국회의장 포함)입니다. 판결문의 ‘더불어민주당 172명’은 국민의힘을 뺀 야당·무소속 의원을 모두 묶은 숫자입니다.'],
+      ['국회 회의록', '찬성 190명은 더불어민주당 153명, 국민의힘 18명, 조국혁신당 12명, 진보당 2명, 개혁신당·기본소득당·사회민주당 각 1명, 무소속 2명(우원식 국회의장 포함)입니다. 판결문에는 ‘더불어민주당 172명’이라고 적혀 있습니다. 회의록에서 국민의힘을 제외한 찬성표는 172표입니다.'],
     ], 'verdict', '101, 643'],
     ['night', '01:06', 'assembly', '가결 뒤 이진우 사령관과 통화', [
-      ['1심 재판부 판단', '해제 요구안 가결 뒤 윤 대통령이 이진우 수도방위사령관에게 전화해 아래와 같이 말했다고 판단했습니다.', '총을 쏴서라도 문을 부수고 들어가라'],
+      ['1심 재판부 판단', '해제 요구안 가결 뒤 윤 대통령이 이진우 수도방위사령관에게 전화해 아래와 같은 취지로 지시했다고 판단했습니다.', '총을 쏴서라도 문을 부수고 들어가서 끌어내라'],
+      ['윤석열 측 주장', '이 통화에서 이런 지시를 한 사실이 없다고 주장했습니다.'],
       ['이진우의 법정 진술', '‘총’이라는 말은 기억했지만 이 문구 전체는 기억나지 않는다고 진술했습니다.'],
-    ], 'verdict', '794~796'],
+    ], 'verdict', '788, 794~796'],
     ['night', '01:13', 'assembly', '가결 뒤 두 번째 통화', [
       ['1심 재판부 판단', '윤 대통령이 이진우 수도방위사령관에게 아래와 같은 취지로 지시했다고 판단했습니다. 함께 차에 있던 부관과 운전 부사관의 진술을 근거로 들었습니다.', '결의안이 통과되었다고 하더라도 내가 두 번, 세 번 계엄하면 되니까 너네는 계속해라'],
       ['윤석열 측 주장', '01:06·01:13 통화에서 이런 지시를 한 사실이 없다고 주장했습니다.'],
       ['이진우의 법정 진술', '01:13 통화 내용은 기억나지 않는다고 진술했습니다.'],
-    ], 'verdict', '788, 796~799'],
+    ], 'verdict', '67, 788, 796~799'],
     ['night', '01:16', 'jcs', '합참에서 계엄 관련 논의', '판결문은 윤 대통령이 합참 지하 결심지원실에서 김용현 장관·박안수 계엄사령관 등과 01:47쯤까지 논의했다고 기록합니다.', 'verdict', '101'],
     ['night', '01:45', 'assembly', '국회 출입 차단 해제', '경찰은 국회 출입 차단을 풀고 일부 기동대를 철수시키기 시작했습니다. 판결문에는 이날 국회 출입 통제에 경찰 기동대 29개, 약 2,036명이 동원됐다고 적혀 있습니다.', 'verdict', '59~60'],
     ['night', '04:26', 'office', '비상계엄 해제 발표', '윤 대통령이 계엄 해제 방침을 발표했습니다. 04:27~04:29 국무회의에서 참석자 13명 전원 합의로 해제안이 의결됐고, 04:32 국방부는 모든 병력이 복귀했다고 발표했습니다.', 'verdict', '101~102'],
@@ -229,8 +230,8 @@ const NightView = (() => {
       return `<button class="nm-case" data-id="${esc(pid)}" data-case-link="${esc(cid)}">${avatar(p, 'ava--sm')}<b>${esc(r.label)}</b><small>${esc(p.name)}${n > 1 ? ` 외 ${n - 1}` : ''}</small></button>`;
     }).filter(Boolean);
     const shown = showAllCases ? chips : chips.slice(0, 3);
-    return `<p class="nm-cases__title">여기서 이어지는 재판 ${chips.length}건</p><div class="nm-cases__list">${shown.join('')}</div>
-      ${chips.length > 3 ? `<button class="nm-more" data-more>${showAllCases ? '접기' : `${chips.length - 3}건 더 보기`}</button>` : ''}`;
+    return `<p class="nm-cases__title">여기서 이어지는 재판 기록 ${chips.length}개</p><div class="nm-cases__list">${shown.join('')}</div>
+      ${chips.length > 3 ? `<button class="nm-more" data-more>${showAllCases ? '접기' : `${chips.length - 3}개 더 보기`}</button>` : ''}`;
   }
 
   function eventBody({body}) {
@@ -302,6 +303,8 @@ const NightView = (() => {
     const clock = $('#nmClock');
     clock.textContent = e.time;
     clock.classList.toggle('is-text', !/^\d\d:\d\d$/.test(e.time));
+    $('#nmPrev').disabled = idx === 0;
+    $('#nmNext').disabled = idx === EVENTS.length - 1;
     $('#nmDate').textContent = e.phase === 'night' ? (/^0[0-5]|해제/.test(e.time) ? '2024년 12월 4일 수요일 새벽' : '2024년 12월 3일 화요일 밤') : '계엄 이전';
     $('#nmPlace').textContent = place.name;
     const headline = $('#nmHeadline');
@@ -337,8 +340,13 @@ const NightView = (() => {
     if (timer) return stop();
     if (idx >= EVENTS.length - 1) idx = -1;
     $('#nmPlay').setAttribute('aria-pressed', 'true'); $('#nmPlay').querySelector('span').textContent = '❚❚';
-    show(idx + 1);
-    timer = setInterval(() => { if (idx >= EVENTS.length - 1 || pane.hidden) return stop(); show(idx + 1); }, 3200);
+    const advance = () => {
+      if (pane.hidden) return stop();
+      show(idx + 1);
+      if (idx === EVENTS.length - 1) stop();
+    };
+    timer = setInterval(advance, 3200);
+    advance();
   }
 
   pane.addEventListener('click', ev => {

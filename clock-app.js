@@ -4,49 +4,109 @@
 (function () {
   const frame = document.getElementById('appFrame');
   const loading = document.getElementById('appLoading'); // 관계도를 처음 불러오는 동안의 안내
+  const loadingText = loading.querySelector('span');
+  const retry = document.createElement('button');
+  retry.type = 'button'; retry.textContent = '다시 시도'; retry.hidden = true;
+  loading.append(retry);
+  const version = new URL(document.currentScript.src).searchParams.get('v');
   const tools = document.querySelector('.appbar__tools');
   const isApp = h => /^#(map|list|timeline|night)$/.test(h) || /^#person\//.test(h);
   let frameHash = '', wasApp = false;
+  let bootTimer, failed = false, pendingDetailFocus = '';
+  let entering = false;
+
+  function showLoading(app) {
+    const ready = !!frame.dataset.ready;
+    frame.inert = !app || !ready;
+    loading.hidden = !app || ready;
+    loading.classList.toggle('app-loading--failed', failed);
+    loadingText.textContent = failed ? '재판 지도를 불러오지 못했습니다.' : '재판 지도를 불러오는 중';
+    retry.hidden = !failed;
+    tools.querySelector('button').disabled = !ready;
+  }
+
+  function failFrame() {
+    if (frame.dataset.ready) return;
+    clearTimeout(bootTimer);
+    failed = true;
+    showLoading(isApp(location.hash));
+  }
+
+  function startFrame(hash, retrying = false) {
+    clearTimeout(bootTimer);
+    delete frame.dataset.ready;
+    failed = false;
+    frameHash = hash;
+    const url = new URL('v2/', location.href);
+    if (version) url.searchParams.set('v', version);
+    if (retrying) url.searchParams.set('retry', String(Date.now()));
+    url.hash = hash;
+    frame.src = url.href;
+    showLoading(isApp(location.hash));
+    bootTimer = setTimeout(failFrame, 15000);
+  }
+  retry.addEventListener('click', () => startFrame(location.hash, true));
+
+  function closeFrameDialogs() {
+    frame.contentDocument?.querySelectorAll('dialog[open]').forEach(dialog => dialog.close());
+  }
+
+  function focusOpenedDetail() {
+    if (entering || !frame.dataset.ready || pendingDetailFocus !== location.hash) return;
+    const title = frame.contentDocument?.querySelector('.has-detail #detail .case-card__title');
+    if (!title) return;
+    pendingDetailFocus = '';
+    title.tabIndex = -1;
+    title.focus({ preventScroll: true });
+  }
 
   function sync() {
     const h = location.hash, app = isApp(h);
     document.body.classList.toggle('in-app', app);
     frame.hidden = !app; tools.hidden = !app;
-    loading.hidden = !app || !!frame.dataset.ready;
+    showLoading(app);
+    if (pendingDetailFocus !== h) pendingDetailFocus = '';
     // 인물 주소일 때는 지도 안에서 지금 보는 보기를 표시 (처음엔 관계도)
-    const entering = app && !wasApp; if (!app && wasApp) setTimeout(prewarm, 600); wasApp = app; // 처음 화면으로 돌아오면 다시 미리 그려 둠
+    const enteringApp = app && !wasApp;
+    if (!app && wasApp) { closeFrameDialogs(); setTimeout(prewarm, 600); }
+    wasApp = app;
     // 바깥에서 인물 주소로 들어오면 지도 안이 관계도로 바뀌므로 탭도 관계도 (지도 안에서 고른 인물이면 보던 보기)
-    const routed = app && frame.src && (h !== frameHash || entering);
+    const routed = app && frame.src && (h !== frameHash || enteringApp);
     const inner = frame.contentDocument && frame.contentDocument.querySelector('button[data-view].is-active');
     const view = !app ? 'home' : /^#person\//.test(h) ? (routed || !inner ? 'map' : inner.dataset.view) : h.slice(1);
     document.querySelectorAll('[data-go]').forEach(a => a.setAttribute('aria-current', a.dataset.go === view ? 'page' : 'false'));
     if (!app) return;
-    if (!frame.src) { frame.src = 'v2/' + h; frameHash = h; return; }
+    if (!frame.src) return startFrame(h);
     const w = frame.contentWindow;
     // 미리 불러오기가 아직 빈 문서에 머물러 있으면 load에서 현재 주소를 적용합니다.
     if (w.location.protocol === 'about:') return;
     // 바깥에서 들어온 주소: 인물 주소는 지도 안에서 관계도로 엶(ROUTE_FROM_PARENT). 처음 화면에서 같은 주소로 다시 들어와도 다시 적용
-    if (h !== frameHash || entering) {
+    if (h !== frameHash || enteringApp) {
       frameHash = h; w.ROUTE_FROM_PARENT = true;
       // 주소를 바로 바꾸고 즉시 적용(비동기 hashchange를 기다리면 탭 표시가 옛 보기로 남음)
       if (w.location.hash !== h) w.history.replaceState(null, '', h);
       w.dispatchEvent(new HashChangeEvent('hashchange'));
     }
+    focusOpenedDetail();
   }
-  // 재판 지도 안에서 보기·인물을 바꾸면 이 페이지 주소도 같이 (뒤로 가기 기록은 남기지 않음)
-  frame.addEventListener('load', () => {
-    const w = frame.contentWindow;
-    if (w.location.protocol === 'about:') return;
+  // 이미지 등 나머지 리소스의 load를 기다리지 않고, 지도 조작을 풀기 전에 주소 추적을 연결합니다.
+  addEventListener('123map:ready', event => {
+    const w = event.detail;
+    if (w !== frame.contentWindow || frame.dataset.ready) return;
     const follow = () => { const h = w.location.hash; if (isApp(location.hash) && isApp(h) && h !== location.hash) { frameHash = h; history.replaceState(null, '', h); sync(); } };
     w.addEventListener('hashchange', follow);
     const push = w.history.replaceState.bind(w.history); // v2는 replaceState로 주소를 바꿈
     w.history.replaceState = (...a) => { push(...a); follow(); };
     const pushS = w.history.pushState.bind(w.history);
     w.history.pushState = (...a) => { pushS(...a); follow(); };
+    clearTimeout(bootTimer);
+    failed = false;
     frame.dataset.ready = '1';
-    loading.hidden = true;
-    if (isApp(location.hash)) sync();
+    if (location.hash === frameHash) follow();
+    sync();
+    setTimeout(prewarm, 1200);
   });
+  addEventListener('123map:error', event => { if (event.detail === frame.contentWindow) failFrame(); });
   // ── 처음 화면 → 관계도 전환 ──
   // ① 처음 화면이 어둠 속으로 가라앉고 고른 사람 사진만 떠오름 → ② 사진이 관계도 가운데 그 사람 원으로 날아가며 둥글어짐
   // → ③ 그 원에서부터 관계도가 원형으로 퍼지며 드러남. 움직임 줄이기 설정이면 바로 넘어감
@@ -83,6 +143,7 @@
         gr = { left: q.left + 12, top: q.top + (q.height - z) / 2, width: z, height: z };
       }
       ghost = src.cloneNode();
+      ghost.src = src.currentSrc || src.src;
       ghost.className = 'fx-ghost';
       Object.assign(ghost.style, { left: gr.left + 'px', top: gr.top + 'px', width: gr.width + 'px', height: gr.height + 'px', objectPosition: src.style.objectPosition });
       document.body.appendChild(ghost);
@@ -133,34 +194,43 @@
     w.history.replaceState(null, '', h); w.dispatchEvent(new HashChangeEvent('hashchange'));
   }
   document.getElementById('stage').addEventListener('click', () => setTimeout(prewarm, 450)); // 사건 목록 등장 움직임이 끝난 뒤
-  // 다가오는 선고 줄에 마우스를 올리면 그 재판을 미리 그려 둠
-  document.addEventListener('pointerover', e => { const a = e.target.closest('a[data-enter]'); if (a) prewarm(a.getAttribute('href')); });
-  frame.addEventListener('load', () => setTimeout(prewarm, 1200));
   // 관계도(v2)는 첫 화면에서 자동으로 불러오지 않음 → 첫 화면만 보는 방문은 가볍게.
-  // 독자가 관계도로 갈 신호를 보일 때 미리 불러 둠: 사진을 눌러 사건 목록을 펼침, 머리글 보기 탭·다가오는 선고 줄·사건 줄에 손가락·마우스·초점이 닿음
-  const preload = () => { if (!frame.src) { frame.src = 'v2/#map'; frameHash = '#map'; } };
+  // 머리글과 사건 링크를 누르거나 키보드 초점을 두면 미리 불러 둠
+  const preload = () => { if (!frame.src) startFrame('#map'); };
   document.getElementById('stage').addEventListener('click', preload);
-  const INTENT = '[data-go], a[data-enter], a.case-head';
-  ['pointerover', 'touchstart', 'focusin'].forEach(t => document.addEventListener(t, e => { if (e.target.closest && e.target.closest(INTENT)) preload(); }, { passive: true }));
+  const INTENT = '[data-go]:not([data-home]), a[data-enter], a.case-head';
+  ['touchstart', 'focusin'].forEach(t => document.addEventListener(t, e => { if (e.target.closest?.(INTENT)) preload(); }, { passive: true }));
+  document.addEventListener('pointerover', e => {
+    const link = e.target.closest?.('a[data-enter]');
+    if (link && e.pointerType === 'mouse' && !link.contains(e.relatedTarget)) prewarm(link.getAttribute('href'));
+  });
   if (/^#(yoon|keon)$/.test(location.hash)) preload(); // 사진을 고른 상태로 들어온 주소
-  let entering = false;
   document.addEventListener('click', e => {
     const a = e.target.closest('a.case-head, a[data-enter]');
-    if (!a || reduce || entering || isApp(location.hash) || e.metaKey || e.ctrlKey || e.shiftKey || e.button) return;
+    if (!a || entering || isApp(location.hash) || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button) return;
+    if (e.detail === 0) pendingDetailFocus = a.getAttribute('href');
+    if (reduce) return;
     e.preventDefault();
     entering = true;
     enterMap(a.getAttribute('href'), a).catch(() => { if (location.hash !== a.getAttribute('href')) location.hash = a.getAttribute('href'); })
-      .finally(() => { entering = false; document.body.classList.remove('fx-entering'); ['.wrap', '.cue', '.bg-credit', '.foot', '.backdrop'].forEach(q => document.querySelector(q)?.getAnimations().forEach(x => x.cancel())); document.querySelectorAll('.fx-ghost').forEach(g => g.remove()); });
+      .finally(() => { entering = false; document.body.classList.remove('fx-entering'); ['.wrap', '.cue', '.bg-credit', '.foot', '.backdrop'].forEach(q => document.querySelector(q)?.getAnimations().forEach(x => x.cancel())); document.querySelectorAll('.fx-ghost').forEach(g => g.remove()); focusOpenedDetail(); });
   }, true);
 
   document.addEventListener('click', e => {
-    if (e.target.closest('[data-home]')) { e.preventDefault(); if (location.hash) history.pushState(null, '', location.pathname); sync(); dispatchEvent(new Event('clock:home')); scrollTo(0, 0); return; }
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button) return;
+    if (e.target.closest('[data-home]')) { e.preventDefault(); if (location.hash) history.pushState(null, '', location.pathname + location.search); sync(); dispatchEvent(new Event('clock:home')); scrollTo(0, 0); return; }
     // 지도가 이미 열려 있으면 머리글 탭은 지도 안의 보기만 바꿈 (고른 인물·상세는 그대로)
     const go = e.target.closest('[data-go]');
-    const innerTab = go && isApp(location.hash) && frame.contentDocument && frame.contentDocument.querySelector(`button[data-view="${go.dataset.go}"]`);
-    if (innerTab) { e.preventDefault(); innerTab.click(); sync(); return; }
+    const innerTab = go && frame.dataset.ready && isApp(location.hash) && frame.contentDocument?.querySelector(`button[data-view="${go.dataset.go}"]`);
+    if (innerTab) { e.preventDefault(); closeFrameDialogs(); innerTab.click(); sync(); return; }
     const b = e.target.closest('[data-app-btn]');
-    if (b) { const t = frame.contentDocument && frame.contentDocument.getElementById(b.dataset.appBtn); if (t) t.click(); }
+    if (b && frame.dataset.ready) {
+      const doc = frame.contentDocument;
+      const dialog = doc?.getElementById('sourcesDialog');
+      if (!dialog || dialog.open) return;
+      dialog.addEventListener('close', () => { if (isApp(location.hash) && document.activeElement === frame) b.focus(); }, { once: true });
+      doc.getElementById(b.dataset.appBtn)?.click();
+    }
   });
   // 큰 흐른 시간이 보이는 동안은 머리글 시간을 숨김 (clock.css)
   const big = document.getElementById('elapsed');
