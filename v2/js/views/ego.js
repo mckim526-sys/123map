@@ -1,5 +1,7 @@
 // 모바일 관계도(목록형, 2026-11-14 모바일 시안 반영): 그래프 대신 "한 사람 + 바로 연결된 사람"을 사건 카드로 보여 줌.
-//  · 인물 중심: 중심 인물의 사건마다 카드 한 장, 카드 안에 함께 재판받는 사람. 사람을 누르면 그 사람이 중심이 됨(지나온 경로 유지)
+//  · 인물 중심: 세로 가지형(2026-11-29 A안) — 중심 인물 사진에서 왼쪽 줄기가 내려가고 사건 카드마다 가지가 뻗음(데스크톱 좌우 가지형을 세로로).
+//    카드 순서는 데스크톱과 같음: 대표 사건(내란 본류, 없으면 첫 기록) → 사람 많은 사건. 같은 재판은 실선, 별도 재판·단독·그 밖의 관계는 점선.
+//    카드 안에 함께 재판받는 사람. 사람을 누르면 그 사람이 중심이 됨(지나온 경로 유지)
 //  · 사건 중심: 특검별 사건 목록 → 펼치면 피고인과 각자의 최근 판단
 // 선 대신 "같은 카드 안에 있다"가 곧 연결. 연결은 공모·유죄를 뜻하지 않음.
 const EgoView = (() => {
@@ -7,7 +9,7 @@ const EgoView = (() => {
   const shortLabel = t => String(t || '').split(' · ')[0];
   const PENDING = /미확인|확인 중|대조 중|해당 없음|미도달|예정/;
   const VERDICT = /징역|금고|벌금|무죄|유죄|공소기각|집행유예|선고유예|무기|사형|면소|기각|확정/;
-  const PREVIEW = 8; // 카드에 처음 보이는 인원 (넘으면 "+N명 더")
+  const PREVIEW = 10; // 카드에 처음 보이는 인원 (넘으면 "+N명 더") — 한 줄 5칸 × 2줄
   const STARTS = ['yoon', 'keon', 'kim', 'myung', 'park-jh'];
 
   let trail = [];          // 지나온 중심 인물 id
@@ -61,16 +63,17 @@ const EgoView = (() => {
     return { cases, others, total: co.size + sepIds.size + others.length };
   }
 
-  function tile(p, why, sel) {
+  function tile(p, why, sel, rel) {
     // 사건 카드의 사람 칸은 사진·이름만(직함은 길이가 제각각이라 잘려 보임 — 누르면 그 사람 머리에 나옴). '그 밖의 관계'만 관계 설명을 붙임
-    return `<button class="ego-tile${sel === p.id ? ' is-selected' : ''}" data-ego="${esc(p.id)}" aria-label="${esc(p.name)} 중심으로 보기">
+    // rel: 같은 재판이 아닌 사람(같은 사건 별도 재판 · 그 밖의 관계) → 테두리·이름을 옅게
+    return `<button class="ego-tile${rel ? ' is-rel' : ''}${sel === p.id ? ' is-selected' : ''}" data-ego="${esc(p.id)}" aria-label="${esc(p.name)} 중심으로 보기">
       ${avatar(p, 'ego-tile__ava')}<b>${esc(p.name)}</b>${why ? `<span class="ego-tile__why">${esc(why)}</span>` : ''}</button>`;
   }
-  function tiles(key, items, sel) {
+  function tiles(key, items, sel, rel = false) {
     const open = expanded.has(key) || items.length <= PREVIEW;
     const shown = open ? items : items.slice(0, PREVIEW - 1);
     const more = open ? '' : `<button class="ego-tile ego-tile--more" data-ego-more="${esc(key)}"><span class="ego-tile__ava">+${items.length - shown.length}</span><b>더 보기</b></button>`;
-    return `<div class="ego-tiles">${shown.map(v => tile(v.p || v, v.why, sel)).join('')}${more}</div>`;
+    return `<div class="ego-tiles">${shown.map(v => tile(v.p || v, v.why, sel, rel)).join('')}${more}</div>`;
   }
 
   function personView(S) {
@@ -87,14 +90,18 @@ const EgoView = (() => {
           .map(p => `<button data-ego-reset="${esc(p.id)}"${p.id === center.id ? ' aria-current="true"' : ''}>${esc(p.name)}</button>`).join('')}</nav>`;
 
     const sel = S.detailOpen ? S.selected : '';
+    // 카드 순서: 대표 사건이 맨 위, 그다음 사람이 많은 사건 (데스크톱 좌우 가지형과 같은 기준)
+    const repId = (center.records.find(r => r.family === 'main') || center.records[0] || {}).id;
+    const size = c => c.people.length + c.sep.length;
+    cases.sort((a, b) => (b.rec.id === repId) - (a.rec.id === repId) || size(b) - size(a));
     const card = c => {
       const r = c.rec, on = r.id === activeCase;
       // 머리의 '함께 N명'·'단독'이 곧 설명이라 '단독으로 재판받습니다' 같은 문장은 두지 않음
       const body = (c.people.length
         ? tiles(r.id, c.people.map(p => ({ p })), sel)
         : c.total ? `<p class="ego-solo">함께 재판받는 ${c.total}명은 지금 조건(검색·특검)에서 숨겨져 있습니다</p>` : '')
-        + (c.sep.length ? `<p class="ego-sep">같은 사건 · 별도 재판</p>${tiles(r.id + '__sep', c.sep.map(p => ({ p })), sel)}` : '');
-      return `<section class="ego-card${on ? ' is-active' : ''}">
+        + (c.sep.length ? `<p class="ego-sep">같은 사건 · 별도 재판</p>${tiles(r.id + '__sep', c.sep.map(p => ({ p })), sel, true)}` : '');
+      return `<section class="ego-card${r.id === repId ? ' is-rep' : ''}${c.total ? '' : ' is-dashed'}${on ? ' is-active' : ''}">
         <button class="ego-card__head" data-id="${esc(center.id)}" data-case-link="${esc(r.id)}" aria-label="${esc(c.label)} 재판 상세 보기">
           <span><b>${esc(c.label)}</b><span class="caption">${esc(r.agency)} · ${esc(r.status)}</span></span>
           <span class="ego-card__n">${c.total ? `함께 ${c.total}명` : '단독'}</span><i aria-hidden="true">›</i>
@@ -104,25 +111,28 @@ const EgoView = (() => {
     //  · 자리는 그 가운데 첫 사건이 있던 곳 (대표 사건이 단독이면 맨 위 그대로)
     const isSolo = c => !c.total && !c.sep.length;
     const solo = cases.filter(isSolo), firstSolo = cases.findIndex(isSolo);
-    const soloCard = `<section class="ego-card ego-card--solo">
+    const soloCard = `<section class="ego-card ego-card--solo is-dashed${solo.some(c => c.rec.id === repId) ? ' is-rep' : ''}">
         <p class="ego-card__label">단독 재판${solo.length > 1 ? ` <b>${solo.length}</b>` : ''}</p>
         ${solo.map(c => `<button class="ego-solo-row${c.rec.id === activeCase ? ' is-active' : ''}" data-id="${esc(center.id)}" data-case-link="${esc(c.rec.id)}" aria-label="${esc(c.label)} 재판 상세 보기">
           <span><b>${esc(c.label)}</b><span class="caption">${esc(c.rec.agency)} · ${esc(c.rec.status)}</span></span><i aria-hidden="true">›</i></button>`).join('')}
       </section>`;
-    const otherCard = others.length ? `<section class="ego-card">
+    const otherCard = others.length ? `<section class="ego-card is-dashed">
         <div class="ego-card__head is-static"><span><b>그 밖의 관계</b><span class="caption">다른 사건·가족 관계 · 공모나 유죄를 뜻하지 않음</span></span><span class="ego-card__n">${others.length}명</span></div>
-        ${tiles('__other', others, sel)}</section>` : '';
+        ${tiles('__other', others, sel, true)}</section>` : '';
 
+    // 세로 가지형: .ego-tree 안에서 중심 인물 사진(맨 위 왼쪽)부터 줄기가 내려가고, 카드마다 가지(::before)가 뻗음 — 선은 모두 CSS(app.css)
     return `${head}
-      <section class="ego-center">
-        ${avatar(center, 'ego-center__ava')}
-        <div class="ego-center__txt"><b>${esc(center.name)}</b><span class="caption">${esc(center.role)}</span>
-          <span class="caption">사건 ${center.records.length}건 · 연결 ${total}명</span></div>
-        <button class="btn btn--sm btn--secondary" data-id="${esc(center.id)}">재판 상세</button>
-      </section>
-      ${total ? '<p class="ego-hint">같은 카드에 있다고 공모나 유죄를 뜻하지는 않습니다</p>'
-        : S.agency !== 'all' ? `<p class="ego-hint">${esc(S.agency)}에서는 연결된 사람이 없습니다</p>` : ''}
-      ${cases.map((c, i) => isSolo(c) ? (i === firstSolo ? soloCard : '') : card(c)).join('')}${otherCard}`;
+      <div class="ego-tree">
+        <section class="ego-center">
+          ${avatar(center, 'ego-center__ava')}
+          <div class="ego-center__txt"><b>${esc(center.name)}</b><span class="caption">${esc(center.role)}</span>
+            <span class="caption">사건 ${center.records.length}건 · 연결 ${total}명</span></div>
+          <button class="btn btn--sm btn--secondary" data-id="${esc(center.id)}">재판 상세</button>
+        </section>
+        ${cases.map((c, i) => isSolo(c) ? (i === firstSolo ? soloCard : '') : card(c)).join('')}${otherCard}
+      </div>
+      ${total ? '<p class="ego-hint">실선은 같은 재판, 점선은 같은 사건의 별도 재판·그 밖의 관계입니다. 같은 카드에 있다고 공모나 유죄를 뜻하지는 않습니다</p>'
+        : S.agency !== 'all' ? `<p class="ego-hint">${esc(S.agency)}에서는 연결된 사람이 없습니다</p>` : ''}`;
   }
 
   // ── 검색 결과 (인물 중심 탭) ──

@@ -1,6 +1,7 @@
 // Reader-facing record of what changed on the site. Add one plain-language line per published change
 // (newest first). The "recently checked trials" list below it is built automatically from lastChecked.
 const SITE_CHANGES = [
+  ['2026-11-29', '휴대폰 관계도를 세로 가지형으로 바꿨습니다: 중심 인물 사진에서 줄기가 내려가 사건 카드마다 가지가 뻗고(같은 재판 실선, 별도 재판·단독은 점선), 대표 사건이 맨 위에 옵니다.'],
   ['2026-11-29', '검색 단추를 눌러도 화면이 아래로 밀리지 않도록 검색창이 특검 칩 줄 위에 같은 높이로 겹쳐 열리게 했고, MBC 로고 아래 흐른 시간 줄을 다듬었습니다(흐르는 중 표시 점, 고정폭 숫자).'],
   ['2026-11-29', '재판 목록·타임라인 위의 제목 줄도 없앴고, 관계도에서는 대표 사건(윤석열은 내란 본류)이 늘 왼쪽 맨 위에 오도록 사건 상자 순서를 바꿨습니다.'],
   ['2026-11-29', '재판 상세 머리의 \'재판 기록 · 이름\' 줄, 공유 단추, 판결·혐의·보도 바로가기를 없애고 닫기 단추만 남겼으며, 바뀐 지도 화면이 브라우저에 예전 모습으로 남던 캐시 문제를 고쳤습니다.'],
