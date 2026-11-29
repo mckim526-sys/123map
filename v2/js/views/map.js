@@ -22,7 +22,11 @@ const MapView = (() => {
     }));
     const coIds = new Set(cases.flatMap(c => c.ids));
     const placed = new Set(), clusters = [];
-    [...cases].sort((a, b) => (b.ids.length + b.sep.length) - (a.ids.length + a.sep.length)).forEach(c => {
+    // 순서: 대표 사건(내란 본류, 없으면 그 사람의 첫 기록 — 재판 목록과 같은 기준)이 맨 앞 → 좌우 가지형에서 왼쪽 맨 위.
+    // 그다음은 사람이 많은 사건부터 (2026-11-29 사용자 요청: 윤석열 관계도에서 내란 본류가 수사 외압보다 앞)
+    const rep = (center.records.find(r => r.family === 'main') || center.records[0] || {}).id;
+    const size = c => c.ids.length + c.sep.length;
+    [...cases].sort((a, b) => (b.id === rep) - (a.id === rep) || size(b) - size(a)).forEach(c => {
       const own = [...c.ids, ...c.sep.filter(id => !coIds.has(id))].filter(id => !placed.has(id));
       own.forEach(id => placed.add(id));
       clusters.push({ ...c, place: own.map(id => Model.get(id)) });
@@ -308,7 +312,10 @@ const MapView = (() => {
           : `<p class="bx-also">함께 재판받는 ${b.total}명은 지금 조건(검색·특검)에서 숨겨져 있습니다</p>`}
       </section>`);
     });
-    if (solos.length) items.push(`<section class="bx is-solo" data-b="solo">
+    // 대표 사건(내란 본류, 없으면 첫 기록)이 단독 재판이면 '단독 재판' 상자를 맨 앞(왼쪽 맨 위)에 — 대표 사건이 늘 왼쪽 위
+    const repId = (center.records.find(r => r.family === 'main') || center.records[0] || {}).id;
+    const soloAt = solos.some(([b]) => b.id === repId) ? 'unshift' : 'push';
+    if (solos.length) items[soloAt](`<section class="bx is-solo" data-b="solo">
         <i class="bx-bg" aria-hidden="true"></i>
         <p class="bx-head bx-head--static"><span class="bx-head__t">단독 재판</span><b>${solos.length}건</b></p>
         <div class="bx-solos">${solos.map(([b, i]) => `<button class="group-tag is-solo bx-solo" data-group="${i}" data-id="${esc(center.id)}" data-case-link="${esc(b.id)}"

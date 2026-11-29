@@ -6,7 +6,7 @@
     'js/views/ego.js', 'js/views/dialogs.js'];
 
   // 파일을 고치면 VERSION을 올려 브라우저 캐시를 무효화
-  const VERSION = '20261130-2000';
+  const VERSION = '20261130-2100';
   const mainUrl = `js/main.js?v=${VERSION}`;
   const load = src => new Promise((resolve, reject) => {
     const s = document.createElement('script');
@@ -45,6 +45,7 @@
           if (window.parent.document.getElementById('appLoading')) return;
         } catch {}
       }
+      document.body.classList.add('boot-failed'); // 숨겨 둔 보기 제목 줄에 실패 안내를 보이게 (app.css)
       const context = document.getElementById('mapContext');
       const retry = document.createElement('button');
       retry.type = 'button'; retry.className = 'btn btn--sm btn--secondary'; retry.textContent = '다시 시도';
