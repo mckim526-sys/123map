@@ -228,13 +228,14 @@ body.copy-days .since { display: none; } /* 제목이 '그날 밤 이후 N일'�
 @media (max-width: 400px) { .appbar__nav .nav-home { display: none; } }
 @media (max-width: 340px) { .appbar__nav .nav-pre { display: none; } }
 
-/* 휴대폰 머리글 '검색' 단추: 누르면 지도 안 검색창을 열고 닫음 (clock-app.js → v2 main.js '123map:search-toggle') */
-.appbar__tools .appbar__search { display: none; }
+/* 머리글 '검색' 단추 (2026-11-29): 누르면 지도 안 검색창을 열고 닫음 (clock-app.js → v2 main.js '123map:search-toggle')
+   넓은 화면은 돋보기 + '검색', 좁은 화면(760px 이하)은 돋보기만 */
+.appbar__tools .appbar__search { display: inline-flex; align-items: center; gap: 6px; }
+.appbar__tools .appbar__search[hidden] { display: none; }
+.appbar__search svg { flex: none; width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+.appbar__search[aria-expanded="true"] { background: var(--text-inverse, #fff); border-color: var(--text-inverse, #fff); color: var(--gray-900, #111); }
 @media (max-width: 760px) {
   .appbar__tools .appbar__search { display: inline-grid; place-items: center; width: var(--h-sm); padding: 0; }
-  .appbar__tools .appbar__search[hidden] { display: none; }
-  .appbar__search svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
-  .appbar__search[aria-expanded="true"] { background: var(--text-inverse, #fff); border-color: var(--text-inverse, #fff); color: var(--gray-900, #111); }
 }
 /* 휴대폰(420px 이하): 재판 지도를 열면 머리글에 '검색' 단추가 더해져 '재판 목록'은 '목록'으로, 머리글 여백·단추 사이를 줄임 (2026-11-29) */
 @media (max-width: 420px) {

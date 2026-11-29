@@ -1,6 +1,7 @@
 // Reader-facing record of what changed on the site. Add one plain-language line per published change
 // (newest first). The "recently checked trials" list below it is built automatically from lastChecked.
 const SITE_CHANGES = [
+  ['2026-11-29', '데스크톱도 관계도 위의 \'인물·사건 연결 지도\' 줄을 없애고, 검색을 머리글 검색 단추로 옮겼습니다(누르면 검색창이 열리고 다시 누르거나 Esc로 닫힘).'],
   ['2026-11-29', '휴대폰에서 처음 화면 사진 → 사건 목록으로 재판을 열면 상세가 스크롤되지 않던 문제를 고쳤고, 관계도의 \'인물·사건 연결 지도\' 줄을 없앴으며, 검색은 머리글 검색 단추를 눌러 여는 방식으로 바꿨습니다.'],
   ['2026-11-29', '휴대폰 관계도를 정리했습니다: 겹친 카드 틀과 중복된 제목 줄을 걷고 안내를 한 줄로 줄였으며, 사건 카드의 사람 칸은 사진·이름만, 단독 재판은 한 카드에 모아 첫 화면에 사건과 사람이 바로 보이게 했습니다.'],
   ['2026-11-29', '처음 화면 김건희 사진을 2025년 8월 6일 특검에 출석하는 장면으로 바꾸고, 최은순·김진우의 사진을 추가했습니다.'],

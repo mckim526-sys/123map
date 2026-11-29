@@ -466,7 +466,7 @@
     clearTimeout(typing);
     if (!event.isComposing) typing = setTimeout(updateSearch, 120);
   }
-  // 휴대폰 검색: 검색창은 머리글 '검색' 단추로 열고 닫음 (이 화면 #searchBtn, 처음 화면 clock.html 머리글은 '123map:search-toggle' 이벤트)
+  // 검색: 검색창은 머리글 '검색' 단추로 열고 닫음(데스크톱·휴대폰) (이 화면 #searchBtn, 처음 화면 clock.html 머리글은 '123map:search-toggle' 이벤트)
   //  · 열면 입력창에 초점 · 닫으면 검색어도 지움(숨은 검색어로 걸러진 채 남지 않게) · 검색어가 있으면 계속 보임(app.css)
   const searchShown = () => document.body.classList.contains('search-open') || !!S.query || !!searchInput.value.trim();
   function setSearchOpen(open) {
@@ -481,7 +481,7 @@
   addEventListener('123map:search-toggle', toggleSearch);
   $('#searchBtn')?.addEventListener('click', toggleSearch);
   searchInput.addEventListener('keydown', e => {
-    if (e.key !== 'Escape' || !isMobile() || !searchShown()) return;
+    if (e.key !== 'Escape' || !searchShown()) return;
     e.preventDefault(); e.stopPropagation(); setSearchOpen(false);
   });
   searchInput.addEventListener('input', scheduleSearch);
