@@ -324,13 +324,25 @@ body.picked .fig.on { order: -1; }
 
 /* 처음 화면 → 관계도 전환 (clock-app.js enterMap): 떠오른 사진 · 지도는 원형으로 드러날 때까지 가림 */
 .fx-ghost { position: fixed; z-index: calc(var(--z-sheet) - 1); margin: 0; object-fit: cover; border-radius: var(--r-md); pointer-events: none; transform-origin: 50% 50%; will-change: transform, opacity; }
+.reveal-cover { position: fixed; z-index: 3; pointer-events: none; background: var(--bg-hero); } /* 사건 목록에서 재판을 열 때 지도 위를 짧게 덮었다 걷는 막 (iframe 자체는 움직이지 않음) */
 body.fx-entering .app-frame { clip-path: circle(0 at 50% 50%); }
 
 /* 머리글 좁은 휴대폰 (모바일 점검 2026-11-29): 로고는 줄어들지 않게(320px에서 탭과 겹치던 문제), 머리글 높이 전체를 누를 수 있게.
    폭 400px 이하는 '처음' 탭을 숨김(로고가 같은 일) → 360·375px에서 '그날 밤'이 잘리지 않음. 340px 이하는 '재판 목록' → '목록' */
 .appbar__clock { flex: none; align-self: stretch; justify-content: center; }
 @media (max-width: 400px) { .appbar__nav .nav-home { display: none; } }
-@media (max-width: 340px) { .appbar__nav .nav-pre { display: none; } }
+/* 휴대폰(420px 이하): 재판 지도를 열면 머리글에 '검색' 단추가 더해져 '재판 목록'은 '목록'으로, 머리글 여백·단추 사이를 줄임 (2026-11-29) */
+@media (max-width: 420px) {
+  body.in-app .appbar__nav .nav-pre { display: none; }
+  body.in-app .appbar__inner { padding-inline: 12px; }
+  .appbar__tools { gap: var(--sp-1); }
+}
+@media (max-width: 340px) {
+  body.in-app .appbar__clock .brand-logo { height: 12px; }
+  body.in-app .appbar__inner { gap: 2px; }
+  body.in-app .appbar__nav a[aria-current="page"] { padding: 0 var(--sp-1); }
+  .appbar__tools { gap: 2px; }
+}
 @media (max-width: 760px) { .clock-home .appbar__tools[hidden] { display: none; } } /* 처음 화면에서 안 보이는 출처 버튼이 탭 자리를 차지하지 않게 */
 /* 휴대폰·좁은 화면(위아래로 쌓는 배치): 첫 화면에 두 사람 사진이 보이게 '다가오는 선고'를 사진 아래로 (2026-11-29 모바일 점검)
    .hero를 상자 없이(display: contents) 풀어 그 안의 시간·문장·선고 줄과 사진(.stage)의 순서를 바꿈. 어두운 바탕 토큰은 그대로 물려받음 */
@@ -339,4 +351,13 @@ body.fx-entering .app-frame { clip-path: circle(0 at 50% 50%); }
   .clock-home:not(.picked) .hero { display: contents; }
   .clock-home:not(.picked) .stage { order: 1; margin-top: var(--sp-8); }
   .clock-home:not(.picked) .week { order: 2; }
+}
+
+/* 휴대폰 머리글 '검색' 단추: 누르면 지도 안 검색창을 열고 닫음 (clock-app.js → v2 main.js '123map:search-toggle') */
+.appbar__tools .appbar__search { display: none; }
+@media (max-width: 760px) {
+  .appbar__tools .appbar__search { display: inline-grid; place-items: center; width: var(--h-sm); padding: 0; }
+  .appbar__tools .appbar__search[hidden] { display: none; }
+  .appbar__search svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+  .appbar__search[aria-expanded="true"] { background: var(--text-inverse, #fff); border-color: var(--text-inverse, #fff); color: var(--gray-900, #111); }
 }

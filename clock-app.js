@@ -77,13 +77,18 @@
       sync();
       return;
     }
-    frame.hidden = false;
-    entry.animation = frame.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 180, easing: 'ease-out' });
-    entry.animation.finished.then(() => {
-      if (openingCase !== entry) return;
-      openingCase = null;
-      sync();
-    }, () => {});
+    // 지도 iframe 자체에는 움직임(투명도 애니메이션)을 걸지 않음 — 걸면 그 뒤 휴대폰 상세 시트 위쪽이
+    // 손가락·휠 스크롤을 받지 않아 '먹통'이 됨(2026-11-29 신고). 대신 바로 보이고, 위에 덮은 막이 짧게 걷힘
+    entry.animation = { cancel() {} }; // 다시 불리지 않게 표시만
+    openingCase = null;
+    sync();
+    const r = frame.getBoundingClientRect();
+    const cover = document.createElement('div');
+    cover.className = 'reveal-cover';
+    cover.setAttribute('aria-hidden', 'true');
+    Object.assign(cover.style, { left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px' });
+    document.body.appendChild(cover);
+    cover.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 180, easing: 'ease-out' }).finished.then(() => cover.remove(), () => cover.remove());
   }
 
   function sync() {
@@ -109,6 +114,7 @@
     const inner = frame.contentDocument && frame.contentDocument.querySelector('button[data-view].is-active');
     const view = !showApp ? 'home' : /^#person\//.test(h) ? (routed || !inner ? 'map' : inner.dataset.view) : h.slice(1);
     document.querySelectorAll('[data-go]').forEach(a => a.setAttribute('aria-current', a.dataset.go === view ? 'page' : 'false'));
+    document.querySelectorAll('[data-app-search]').forEach(b => { b.hidden = view === 'night'; });
     if (!app) return;
     if (!frame.src) return startFrame(h);
     const w = frame.contentWindow;
@@ -273,6 +279,13 @@
     const go = e.target.closest('[data-go]');
     const innerTab = go && !frame.inert && isApp(location.hash) && frame.contentDocument?.querySelector(`button[data-view="${go.dataset.go}"]`);
     if (innerTab) { e.preventDefault(); closeFrameDialogs(); innerTab.click(); sync(); return; }
+    const sb = e.target.closest('[data-app-search]');
+    if (sb) {
+      if (!frame.dataset.ready || !isApp(location.hash)) return;
+      closeFrameDialogs();
+      try { const w = frame.contentWindow; w.dispatchEvent(new w.CustomEvent('123map:search-toggle')); } catch {}
+      return;
+    }
     const b = e.target.closest('[data-app-btn]');
     if (b && frame.dataset.ready) {
       const doc = frame.contentDocument;
@@ -292,6 +305,8 @@
       w.document.dispatchEvent(new w.KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
     } catch {}
   });
+  // 지도 안 검색창이 열리고 닫힘 → 머리글 검색 단추 표시
+  addEventListener('123map:search', e => document.querySelectorAll('[data-app-search]').forEach(b => b.setAttribute('aria-expanded', String(!!e.detail))));
   // 큰 흐른 시간이 보이는 동안은 머리글 시간을 숨김 (clock.css)
   const big = document.getElementById('elapsed');
   if (big && 'IntersectionObserver' in window) new IntersectionObserver(([e]) => document.body.classList.toggle('hero-visible', e.isIntersecting), {rootMargin: '-56px 0px 0px 0px'}).observe(big);

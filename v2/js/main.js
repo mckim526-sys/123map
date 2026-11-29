@@ -466,6 +466,24 @@
     clearTimeout(typing);
     if (!event.isComposing) typing = setTimeout(updateSearch, 120);
   }
+  // 휴대폰 검색: 검색창은 머리글 '검색' 단추로 열고 닫음 (이 화면 #searchBtn, 처음 화면 clock.html 머리글은 '123map:search-toggle' 이벤트)
+  //  · 열면 입력창에 초점 · 닫으면 검색어도 지움(숨은 검색어로 걸러진 채 남지 않게) · 검색어가 있으면 계속 보임(app.css)
+  const searchShown = () => document.body.classList.contains('search-open') || !!S.query || !!searchInput.value.trim();
+  function setSearchOpen(open) {
+    document.body.classList.toggle('search-open', open);
+    if (open && S.detailOpen && isMobile() && S.sheet === 'full') setSheet('half'); // 전체 시트면 검색창이 가려지므로 반 높이로
+    if (!open && searchInput.value) { searchInput.value = ''; updateSearch(); }
+    $('#searchBtn')?.setAttribute('aria-expanded', String(open));
+    try { if (window.parent !== window) window.parent.dispatchEvent(new window.parent.CustomEvent('123map:search', { detail: open })); } catch (_) {}
+    if (open) searchInput.focus();
+  }
+  const toggleSearch = () => setSearchOpen(!searchShown());
+  addEventListener('123map:search-toggle', toggleSearch);
+  $('#searchBtn')?.addEventListener('click', toggleSearch);
+  searchInput.addEventListener('keydown', e => {
+    if (e.key !== 'Escape' || !isMobile() || !searchShown()) return;
+    e.preventDefault(); e.stopPropagation(); setSearchOpen(false);
+  });
   searchInput.addEventListener('input', scheduleSearch);
   searchInput.addEventListener('compositionend', scheduleSearch);
   searchInput.addEventListener('keydown', event => {
