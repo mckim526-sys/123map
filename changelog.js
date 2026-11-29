@@ -1,6 +1,7 @@
 // Reader-facing record of what changed on the site. Add one plain-language line per published change
 // (newest first). The "recently checked trials" list below it is built automatically from lastChecked.
 const SITE_CHANGES = [
+  ['2026-11-29', '처음 화면에서 재판을 열 때 사진 이동과 관계도 펼침을 동시에 진행하고, 불러오는 중에는 안내가 빨리 보이도록 했습니다.'],
   ['2026-11-29', '처음 화면의 윤석열·김건희 사진을 누르면 사진 아래 표시된 대표 재판 상세와 관계도가 바로 열리도록 바꿨습니다.'],
   ['2026-11-29', '기록철 첫 화면 시험판(desk-test.html)을 만들었습니다: 책상 위 인화 사진 사이에 윤석열·김건희 사진, 포고령 문서, 앞으로 7일 재판 일정, 계엄 후 흐른 시간 전자시계를 두었습니다.'],
   ['2026-11-29', '그날 밤에서 판결문 인용과 겹치는 요약을 덜고, 추가 판단 근거와 국회 회의록·당사자 진술을 표시했습니다.'],

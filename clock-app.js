@@ -108,27 +108,18 @@
   });
   addEventListener('123map:error', event => { if (event.detail === frame.contentWindow) failFrame(); });
   // ── 처음 화면 → 관계도 전환 ──
-  // ① 처음 화면이 어둠 속으로 가라앉고 고른 사람 사진만 떠오름 → ② 사진이 관계도 가운데 그 사람 원으로 날아가며 둥글어짐
-  // → ③ 그 원에서부터 관계도가 원형으로 퍼지며 드러남. 움직임 줄이기 설정이면 바로 넘어감
+  // 사진이 이동하는 동안 관계도도 함께 펼칩니다. 아직 로딩 중이면 안내를 바로 보여 줍니다.
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const EASE = 'cubic-bezier(.65, 0, .35, 1)';
-  const wait = ms => new Promise(r => setTimeout(r, ms));
-  const frameRect = () => frame.getBoundingClientRect();
-  // 관계도 안에서 그 사람 원이 자리를 잡을 때까지 (위치가 몇 프레임 연속 같으면) 기다림
-  async function settledNode(id, limit) {
-    const t0 = performance.now(); let last = '', same = 0;
-    while (performance.now() - t0 < limit) {
-      await new Promise(r => requestAnimationFrame(r));
-      const d = frame.contentDocument, el = d && (d.querySelector(`.node[data-id="${CSS.escape(id)}"] .node__dot`)
-        || (d.body.classList.contains('is-ego') && d.querySelector('.ego-center .ego-center__ava'))); // 휴대폰 목록형: 가운데 인물 사진
-      if (!el) continue;
-      const r = el.getBoundingClientRect(), k = [r.left, r.top, r.width].map(Math.round).join();
-      if (r.width && k === last) { if (++same >= 4) return r; } else { last = k; same = 0; }
-    }
-    return null;
+  const FADE_MS = 130, REVEAL_MS = 300;
+  function portraitRect(id) {
+    const doc = frame.contentDocument;
+    const node = doc?.querySelector(`.node[data-id="${CSS.escape(id)}"] .node__dot`)?.getBoundingClientRect();
+    if (node?.width) return node;
+    const mobile = doc?.querySelector('.ego-center .ego-center__ava')?.getBoundingClientRect();
+    return mobile?.width ? mobile : null;
   }
-  // 버벅임을 막는 순서: 합성(transform·opacity)만 쓰는 움직임을 먼저 시작해 두고, 그 사이 무거운 관계도 그리기를 끝냄
-  // (관계도 자체의 선 애니메이션은 이번 한 번 생략 → 원형으로 드러나는 동안 지도는 멈춰 있음)
+
   async function enterMap(href, row) {
     const id = decodeURIComponent(href.split('/')[1] || '');
     // 떠오를 사진: 사진 카드는 누른 사진, 미리보기 사건 줄은 이미 고른 사진. 없으면 원형으로만
@@ -145,26 +136,28 @@
       ghost = src.cloneNode();
       ghost.src = src.currentSrc || src.src;
       ghost.className = 'fx-ghost';
+      ghost.setAttribute('aria-hidden', 'true');
       Object.assign(ghost.style, { left: gr.left + 'px', top: gr.top + 'px', width: gr.width + 'px', height: gr.height + 'px', objectPosition: src.style.objectPosition });
       document.body.appendChild(ghost);
-      ghost.animate([{ transform: 'none' }, { transform: 'scale(1.04)' }], { duration: 360, easing: EASE, fill: 'forwards' });
+      ghost.animate([{ transform: 'none' }, { transform: 'scale(1.04)' }], { duration: FADE_MS, easing: EASE, fill: 'forwards' });
     }
     const fades = ['.wrap', '.cue', '.bg-credit', '.foot', '.backdrop'].map(q => document.querySelector(q)).filter(Boolean)
-      .map(el => el.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: el === wrap ? 'scale(.985)' : 'none' }], { duration: 340, easing: EASE, fill: 'forwards' }).finished);
-    // 움직임이 화면에 올라간 다음 프레임에 관계도를 엶(가린 채로). 무거운 계산은 사라지는 동안 처리됨
-    await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+      .map(el => el.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: el === wrap ? 'scale(.985)' : 'none' }], { duration: FADE_MS, easing: EASE, fill: 'forwards' }).finished);
+    // 짧은 페이드와 재판 화면 로딩을 함께 진행합니다.
+    await new Promise(resolve => requestAnimationFrame(resolve));
     document.body.classList.add('fx-entering');
     try { frame.contentWindow.MAP_SKIP_ANIM = true; } catch {}
     location.hash = href;
     await Promise.all(fades);
-    const target = await settledNode(id, frame.dataset.ready ? 900 : 4000);
-    const fr = frameRect();
+    if (!frame.dataset.ready || location.hash !== href) return;
+    const target = portraitRect(id);
+    const fr = frame.getBoundingClientRect();
     const cx = target ? target.left + fr.left + target.width / 2 : innerWidth / 2;
     const cy = target ? target.top + fr.top + target.height / 2 : fr.top + fr.height / 2;
     const ox = cx - fr.left, oy = cy - fr.top, R = Math.hypot(Math.max(ox, fr.width - ox), Math.max(oy, fr.height - oy));
     document.body.classList.remove('fx-entering');
     const reveal = frame.animate([{ clipPath: `circle(0px at ${ox}px ${oy}px)` }, { clipPath: `circle(${R}px at ${ox}px ${oy}px)` }],
-      { duration: 820, delay: ghost ? 340 : 0, easing: 'cubic-bezier(.7, 0, .2, 1)', fill: 'backwards' });
+      { duration: REVEAL_MS, easing: 'cubic-bezier(.2, .8, .2, 1)' });
     if (ghost) {
       // 크기를 바꾸지 않고 transform(이동·확대)만: 사진을 정사각형으로 자른 뒤 원으로 줄어들며 그 사람 원에 내려앉음
       const size = target ? target.width : 64, side = Math.min(gr.width, gr.height);
@@ -178,7 +171,7 @@
         { offset: .35, clipPath: `inset(${top}px 0px ${bottom}px 0px round ${side / 2}px)` },
         { offset: .85, opacity: 1 },
         { transform: `translate(${dx}px, ${dy}px) scale(${k})`, clipPath: `inset(${top}px 0px ${bottom}px 0px round ${side / 2}px)`, opacity: 0 },
-      ], { duration: 640, easing: EASE, fill: 'forwards' }).finished;
+      ], { duration: REVEAL_MS, easing: EASE, fill: 'forwards' }).finished;
       ghost.remove();
     }
     await reveal.finished.catch(() => {});
@@ -196,15 +189,19 @@
   document.getElementById('stage').addEventListener('click', () => setTimeout(prewarm, 450)); // 사건 목록 등장 움직임이 끝난 뒤
   // 관계도(v2)는 첫 화면에서 자동으로 불러오지 않음 → 첫 화면만 보는 방문은 가볍게.
   // 머리글과 사건 링크를 누르거나 키보드 초점을 두면 미리 불러 둠
-  const preload = () => { if (!frame.src) startFrame('#map'); };
-  document.getElementById('stage').addEventListener('click', preload);
+  const preload = target => {
+    if (frame.src) return;
+    const href = target?.closest?.('a.fig[data-enter]')?.getAttribute('href');
+    startFrame(href || '#map');
+  };
+  document.getElementById('stage').addEventListener('click', e => preload(e.target));
   const INTENT = '[data-go]:not([data-home]), a[data-enter], a.case-head';
-  ['touchstart', 'focusin'].forEach(t => document.addEventListener(t, e => { if (e.target.closest?.(INTENT)) preload(); }, { passive: true }));
+  ['touchstart', 'focusin'].forEach(t => document.addEventListener(t, e => { if (e.target.closest?.(INTENT)) preload(e.target); }, { passive: true }));
   document.addEventListener('pointerover', e => {
     const link = e.target.closest?.('a[data-enter]');
     if (link && e.pointerType === 'mouse' && !link.contains(e.relatedTarget)) prewarm(link.getAttribute('href'));
   });
-  if (/^#(yoon|keon)$/.test(location.hash)) preload(); // 사진을 고른 상태로 들어온 주소
+  if (/^#(yoon|keon)$/.test(location.hash)) preload(); // 미리보기에서 사진을 고른 상태로 들어온 주소
   document.addEventListener('click', e => {
     const a = e.target.closest('a.case-head, a[data-enter]');
     if (!a || isApp(location.hash) || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button) return;

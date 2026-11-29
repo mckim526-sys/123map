@@ -298,7 +298,7 @@ body.picked .hero { display: none; }
 /* 재판 지도를 숨길 때 크기를 유지(display:none이면 관계도가 크기 0으로 다시 배치돼 깨짐) */
 .app-frame[hidden] { display: block; visibility: hidden; pointer-events: none; }
 /* 관계도를 처음 불러오는 동안: 빈 화면 대신 안내 (짧게 끝나면 보이지 않도록 0.3초 뒤에 나타남) */
-.app-loading { position: fixed; z-index: 3; top: 56px; left: 0; right: 0; bottom: 0; display: grid; place-items: center; background: var(--bg-page); color: var(--text-secondary); font-size: var(--fs-body); pointer-events: none; animation: app-loading-in .2s .3s both; }
+.app-loading { position: fixed; z-index: 3; top: 56px; left: 0; right: 0; bottom: 0; display: grid; place-items: center; background: var(--bg-page); color: var(--text-secondary); font-size: var(--fs-body); pointer-events: none; animation: app-loading-in .15s .1s both; }
 .app-loading[hidden] { display: none; }
 .app-loading span::after { content: ''; display: inline-block; width: 1em; text-align: left; animation: app-loading-dots 1.2s steps(4) infinite; }
 .app-loading--failed { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--sp-3); pointer-events: auto; animation: none; }
