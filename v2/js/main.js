@@ -29,6 +29,7 @@
     const mapResults = S.view === 'map' && !ego && search.query && !S.detailOpen;
     const showGraph = S.view === 'map' && !ego && !mapResults;
     document.body.classList.toggle('is-ego', ego);
+    document.body.classList.toggle('has-query', !!S.query); // 모바일 관계도: 검색 중에만 '결과 N명' 머리 줄을 보임 (app.css)
     $('#mapPane').hidden = !showGraph;
     $('#egoPane').hidden = !ego;
     $('#listPane').hidden = S.view !== 'list' && !mapResults;

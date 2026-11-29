@@ -1374,6 +1374,31 @@ body[data-view="night"].has-detail .workspace { grid-template-columns: minmax(0,
 .ego-card__head > i { font-style: normal; font-size: var(--fs-title); color: var(--text-tertiary); }
 .ego-card__n { flex: none; font-size: var(--fs-caption); font-weight: var(--fw-bold); color: var(--text-secondary); }
 .ego-solo { margin: 0; padding: 0 var(--sp-3) var(--sp-3); font-size: var(--fs-caption); color: var(--text-tertiary); }
+/* 단독 재판 묶음: 사건마다 한 줄 */
+.ego-card__label { margin: 0; padding: var(--sp-3) var(--sp-3) var(--sp-1); font-size: var(--fs-caption); font-weight: var(--fw-bold); color: var(--text-tertiary); }
+.ego-card__label b { margin-left: 2px; color: var(--text-secondary); }
+.ego-solo-row {
+  display: flex; align-items: center; gap: var(--sp-2); width: 100%; min-height: var(--h-lg); padding: var(--sp-2) var(--sp-3);
+  border: 0; border-top: 1px solid var(--border-default); background: none; text-align: left;
+}
+.ego-card__label + .ego-solo-row { border-top: 0; }
+.ego-solo-row > span { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.ego-solo-row b { font-size: var(--fs-body); line-height: var(--lh-label); }
+.ego-solo-row .caption { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ego-solo-row > i { font-style: normal; font-size: var(--fs-title); color: var(--text-tertiary); }
+.ego-solo-row:active { background: var(--bg-muted); }
+.ego-solo-row.is-active { background: var(--bg-accent); }
+.ego-solo-row.is-active b { color: var(--text-accent); }
+
+/* 모바일 관계도 정리 (2026-11-29): 카드 안의 카드처럼 겹친 틀을 걷음
+   · 바깥 콘텐츠 카드의 테두리를 없애 화면 폭을 다 씀 · '인물·사건 연결 지도 N명' 머리 줄은 중심 인물 줄과 겹쳐 숨김(검색 중에는 결과 수가 필요해 둠)
+   · 중심 인물은 테두리 없는 머리로 · 재판 상세가 열리면(아래 시트에 같은 사람) 중심 인물 줄과 안내는 숨기고 사건 카드부터 */
+body.is-ego .content-card { border: 0; border-radius: 0; background: transparent; margin-inline: calc(-1 * var(--gutter)); }
+body.is-ego:not(.has-query) .content-card__head { display: none; }
+.ego-center { padding: var(--sp-1) 0 0; border: 0; background: none; }
+.ego-center__ava { --s: 48px; }
+.ego-hint { margin-top: calc(-1 * var(--sp-1)); }
+body.has-detail .ego-center, body.has-detail .ego-center + .ego-hint { display: none; }
 .ego-sep { margin: 0; padding: var(--sp-1) var(--sp-3) var(--sp-2); font-size: var(--fs-caption); font-weight: var(--fw-bold); color: var(--text-tertiary); }
 
 /* 사람 타일: 4칸 격자 */
@@ -1385,7 +1410,7 @@ body[data-view="night"].has-detail .workspace { grid-template-columns: minmax(0,
 .ego-tile:active { background: var(--bg-muted); }
 .ego-tile__ava { --s: 48px; margin-bottom: 2px; }
 .ego-tile b { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--fs-label); line-height: var(--lh-label); }
-.ego-tile > span:last-child {
+.ego-tile__why { /* '그 밖의 관계'의 관계 설명 (사건 카드의 사람 칸은 사진·이름만) */
   max-width: 100%; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
   font-size: var(--fs-caption); line-height: var(--lh-caption); color: var(--text-tertiary); word-break: keep-all;
 }
