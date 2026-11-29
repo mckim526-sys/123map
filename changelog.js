@@ -1,6 +1,7 @@
 // Reader-facing record of what changed on the site. Add one plain-language line per published change
 // (newest first). The "recently checked trials" list below it is built automatically from lastChecked.
 const SITE_CHANGES = [
+  ['2026-11-29', '인물 사진 전체를 출처 보도와 대조해, 다른 사람(압송하던 경찰관)으로 잘려 있던 이기훈 사진을 MBC 체포 보도(2025년 9월 10일) 사진으로 바꾸고, 본인 확인이 안 되는 황원진·박상현·김한정 사진은 빼고 이름으로 표시했습니다.'],
   ['2026-11-29', '전성배 인물 사진이 본인 대신 뒤에 선 다른 사람 얼굴로 잘려 있던 것을 바로잡아, MBC 뉴스데스크(2025년 5월 12일) 재판 출석 화면의 본인 얼굴로 바꿨습니다.'],
   ['2026-11-29', '검색창을 특검 칩 줄 오른쪽 끝에 작게 열리도록 줄여, 열어도 특검 칩을 가리지 않게 했습니다(좁은 화면은 칩을 가로로 밀어 봄).'],
   ['2026-11-29', '재판 목록 위 요약 줄을 확정 → 유죄 선고 → 무죄 선고 → 파기환송 → 선고 전 순서로 바꿨습니다.'],
