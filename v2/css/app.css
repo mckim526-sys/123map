@@ -1529,19 +1529,20 @@ body.has-detail .ego-center .btn { display: none; } /* 상세가 열리면(아�
 .appbar__btn.appbar__btn--search[aria-expanded="true"] { background: var(--text-inverse); border-color: var(--text-inverse); color: var(--gray-900); }
 body[data-view="night"] .appbar__btn--search { display: none; }
 body:not(.search-open):not(.has-query) .toolbar .searchbox { display: none; }
-/* 검색창은 특검 칩 줄 위에 겹쳐 뜸 — 열어도 아래 화면이 밀리지 않음 (2026-11-29 사용자 요청)
-   · 높이는 칩 줄과 같음(32px) · 칩 줄 오른쪽에 자리가 있으면 오른쪽에 320px, 좁으면(도구 막대 840px 미만·휴대폰) 칩 줄 전체를 덮음
+/* 검색창은 특검 칩 줄 오른쪽 끝에 작게 뜸 — 열어도 아래 화면이 밀리지 않고, 특검 칩을 덮지 않음 (2026-11-29 사용자 요청)
+   · 높이는 칩 줄과 같음(32px), 폭은 240px(좁으면 도구 막대의 46%) · 검색창이 열리면 칩 줄은 그만큼 오른쪽을 비우고 한 줄 가로 스크롤
    · 지도 안(clock.html)에서는 첫 줄(보기 탭은 머리글에 있어 숨김)을 흐름에서 빼서 줄 사이 간격도 생기지 않게 */
-.toolbar { position: relative; container: toolbar / inline-size; }
+.toolbar { --search-w: min(240px, 46%); position: relative; container: toolbar / inline-size; }
 .is-embedded .toolbar__row:first-child { display: contents; }
 html .toolbar .toolbar__row:first-child .searchbox {
-  position: absolute; right: 0; bottom: 0; z-index: 2; width: min(320px, 100%); max-width: none; height: var(--h-sm); margin: 0; box-shadow: var(--shadow-1);
+  position: absolute; right: 0; bottom: 0; z-index: 2; width: var(--search-w); max-width: none; height: var(--h-sm); margin: 0; box-shadow: var(--shadow-1);
 }
-@container toolbar (max-width: 840px) { html .toolbar .toolbar__row:first-child .searchbox { left: 0; width: auto; } }
-@media (max-width: 760px) { html .toolbar .toolbar__row:first-child .searchbox { left: 0; width: auto; } }
-/* 검색창이 칩 줄 전체를 덮을 때는 칩 줄을 감춤(자리는 그대로) — 화면 끝까지 이어지는 칩이 검색창 오른쪽으로 비쳐 보이지 않게 */
-@container toolbar (max-width: 840px) { body:is(.search-open, .has-query) .toolbar__row--filter { visibility: hidden; } }
-@media (max-width: 760px) { body:is(.search-open, .has-query) .toolbar__row--filter { visibility: hidden; } }
+body:is(.search-open, .has-query) .toolbar__row--filter { min-width: 0; padding-right: calc(var(--search-w) + var(--sp-2)); }
+body:is(.search-open, .has-query) .toolbar__row--filter .chips {
+  flex: 0 1 auto; min-width: 0; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-right: 0; padding-right: 0;
+}
+body:is(.search-open, .has-query) .toolbar__row--filter .chips::-webkit-scrollbar { display: none; }
+body:is(.search-open, .has-query) .toolbar__row--filter .chips button { flex: none; }
 /* 휴대폰에서 상세를 연 채(도구 막대가 접힌 상태) 검색을 열면 도구 막대를 목록 위에 띄움 — 목록이 밀리지 않게 */
 @media (max-width: 760px) {
   .board { position: relative; }
