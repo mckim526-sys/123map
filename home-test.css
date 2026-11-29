@@ -218,3 +218,9 @@ body.copy-days .since { display: none; } /* 제목이 '그날 밤 이후 N일'�
   .tile, .hero__title, .hero__lead, .hero__stats, .feat, .app-loading, .mosaic__plane { animation: none; }
   .tile, .tile img, .feat, .feat img, .mosaic__plane, .hero__title, .hero__lead { transition: none; }
 }
+
+/* 머리글 좁은 휴대폰 (모바일 점검 2026-11-29): 로고는 줄어들지 않게(320px에서 탭과 겹치던 문제), 머리글 높이 전체를 누를 수 있게.
+   폭 400px 이하는 '처음' 탭을 숨김(로고가 같은 일) → 360·375px에서 '그날 밤'이 잘리지 않음. 340px 이하는 '재판 목록' → '목록' */
+.appbar__clock { flex: none; align-self: stretch; justify-content: center; }
+@media (max-width: 400px) { .appbar__nav .nav-home { display: none; } }
+@media (max-width: 340px) { .appbar__nav .nav-pre { display: none; } }

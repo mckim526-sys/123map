@@ -165,6 +165,57 @@ const DetailView = (() => {
       </details>` : '');
   }
 
+  // 다가오는 일정: 이 사람의 모든 사건에서 오늘(서울) 이후 '예정'인 심급 칸·추가 일정(next)
+  //  · 독자가 가장 묻는 '다음 선고는 언제'를 상세 맨 위에서 바로 보이게 (대표 재판이 아닌 사건의 선고도 놓치지 않게)
+  const DATE_RE = /\d{4}\.\d{2}\.\d{2}/;
+  const WEEKDAY = '일월화수목금토';
+  function kindOf(text) {
+    const parts = String(text || '').split(/\s*·\s*/);
+    const seg = parts.find(x => /예정/.test(x)) || parts[0] || '';
+    return seg.replace(/\s*예정.*$/, '').replace(/^다음\s*/, '').trim() || '재판';
+  }
+  function upcoming(person) {
+    const today = todaySeoul(), out = [];
+    const add = (r, s, stage) => {
+      const d = (String(s[2] || '').match(DATE_RE) || [])[0];
+      if (!d || d < today || !/예정/.test(`${s[0] || ''} ${s[2] || ''}`)) return;
+      const src = `${String(s[2] || '').replace(DATE_RE, '')} · ${s[1] || ''}`;
+      const time = (src.match(/\b\d{1,2}:\d{2}\b/) || src.match(/오전|오후/) || [''])[0];
+      out.push({ r, d, time, stage, kind: kindOf(s[0]) });
+    };
+    person.records.forEach(r => {
+      (r.stages || []).forEach((s, i) => Array.isArray(s) && add(r, s, stageName(i + 1)));
+      (r.next || []).forEach(n => Array.isArray(n) && add(r, n, n[3] || ''));
+    });
+    return out.sort((a, b) => a.d.localeCompare(b.d) || a.time.localeCompare(b.time));
+  }
+  const dayLabel = d => {
+    const [y, m, dd] = d.split('.').map(Number);
+    return `${m}.${dd}(${WEEKDAY[new Date(Date.UTC(y, m - 1, dd)).getUTCDay()]})`;
+  };
+  // 가장 가까운 일정 하나 + (그게 선고가 아니면) 가장 가까운 선고 하나
+  function nextUp(person, record) {
+    const all = upcoming(person);
+    if (!all.length) return '';
+    const first = all[0], verdict = all.find(x => /선고/.test(x.kind));
+    const pick = verdict && verdict !== first ? [first, verdict] : [first];
+    return `<section class="next-up" aria-label="다가오는 일정">
+      <p class="next-up__label">다가오는 일정</p>
+      <ul>${pick.map(x => {
+        const what = `<b>${dayLabel(x.d)}${x.time ? ` ${esc(x.time)}` : ''}</b><span>${esc([x.stage, x.kind].filter(Boolean).join(' '))}</span>`;
+        const here = x.r.id === record.id;
+        return `<li>${here ? `<span class="next-up__item is-here">${what}<em>이 재판</em></span>`
+          : `<button class="next-up__item" data-case="${esc(x.r.id)}" aria-label="${esc(`${dayLabel(x.d)} ${x.stage} ${x.kind} · ${x.r.label} 재판 보기`)}">${what}<em>${esc(x.r.label)}</em><i aria-hidden="true">›</i></button>`}</li>`;
+      }).join('')}</ul>
+    </section>`;
+  }
+  // 사건 칩에 붙일 선고 날짜 (오늘 이후 '선고 예정'이 있는 사건만)
+  function dueOf(person) {
+    const due = {};
+    upcoming(person).forEach(x => { if (/선고/.test(x.kind) && !due[x.r.id]) due[x.r.id] = `${dayLabel(x.d).replace(/\(.\)$/, '')} 선고`; });
+    return due;
+  }
+
   const profile = (person, record) => `
     <header class="profile">
       ${portrait(person)}
@@ -183,15 +234,17 @@ const DetailView = (() => {
     const byAgency = Model.agencies.map(a => [a, person.records.filter(r => r.agency === a)])
       .concat([['기타', person.records.filter(r => !Model.agencies.includes(r.agency))]])
       .filter(([, rs]) => rs.length);
+    const due = dueOf(person);
+    // 휴대폰은 칩을 한 줄 가로 스크롤로(.case-scroll) → 반 높이 시트에서도 사건 칩 아래 재판 내용이 보이게
     const tabs = person.records.length < 2 ? '' : `
       <section class="case-picker" aria-label="사건 선택">
         <p class="field-label">사건 ${person.records.length}건</p>
-        ${byAgency.map(([a, rs]) => `
+        <div class="case-scroll">${byAgency.map(([a, rs]) => `
           <div class="case-group">
             <span class="case-group__label">${esc(a)}</span>
             <div class="case-tabs" role="tablist" aria-label="${esc(a)} 사건">${rs.map(r =>
-              `<button role="tab" aria-selected="${r.id === record.id}" data-case="${esc(r.id)}" class="${r.id === record.id ? 'is-active' : ''}">${esc(r.label)}</button>`).join('')}</div>
-          </div>`).join('')}
+              `<button role="tab" aria-selected="${r.id === record.id}" data-case="${esc(r.id)}" class="${r.id === record.id ? 'is-active' : ''}">${esc(r.label)}${due[r.id] ? ` <small class="case-tabs__due">${esc(due[r.id])}</small>` : ''}</button>`).join('')}</div>
+          </div>`).join('')}</div>
       </section>`;
 
     // 누르면 그 사람 중심으로 관계도가 바뀌고, 상세에는 그 사람의 같은 사건 기록(지금 보는 재판 → 칩에 적힌 사건 순)이 열림
@@ -206,6 +259,7 @@ const DetailView = (() => {
 
     return `
       ${profile(person, record)}
+      ${nextUp(person, record)}
       ${tabs}
       <section class="case-card" data-sec="verdict">
         <p class="eyebrow">${esc(record.agency)}</p>
@@ -252,6 +306,12 @@ const DetailView = (() => {
       </div>
       <div class="detail__body">${markup(person, record, agency)}</div>`;
     panel.scrollTop = 0;
+    // 휴대폰 사건 칩 한 줄: 고른 사건이 보이게 가로로 맞춤
+    const row = panel.querySelector('.case-scroll'), act = row && row.querySelector('.is-active');
+    if (act && row.scrollWidth > row.clientWidth) {
+      const group = act.closest('.case-group'), anchor = group && group.querySelector('[data-case]') === act ? group : act; // 특검 첫 사건이면 특검 이름부터
+      row.scrollLeft += anchor.getBoundingClientRect().left - row.getBoundingClientRect().left - 16;
+    }
   }
 
   panel.addEventListener('click', e => {

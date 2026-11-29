@@ -207,5 +207,8 @@ const EgoView = (() => {
     d.open ? openCases.add(d.dataset.caseKey) : openCases.delete(d.dataset.caseKey);
   }, true);
 
-  return { render, go, back, reset, setTab, expand: k => expanded.add(k), center: cur };
+  // 지나온 경로를 기록(history.state)에 남기고 되돌리기 — 뒤로 가기로 앞 사람 중심으로 (main.js)
+  const getTrail = () => [...trail];
+  const setTrail = t => { trail = [...t]; expanded.clear(); pane.scrollTop = 0; };
+  return { render, go, back, reset, setTab, expand: k => expanded.add(k), center: cur, trail: getTrail, setTrail };
 })();

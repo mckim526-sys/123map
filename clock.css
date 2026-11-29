@@ -88,6 +88,8 @@ body.picked .backdrop { opacity: .14; }
 .week__dday { font-size: var(--fs-caption); font-weight: var(--fw-bold); font-variant-numeric: tabular-nums; color: var(--text-secondary); transition: color var(--motion); }
 .week__row:hover .week__dday { color: var(--text-primary); }
 .week__more { margin: var(--sp-2) 0 0; font-size: var(--fs-caption); color: var(--text-tertiary); }
+.week__more a.week__name { display: inline-block; padding-block: var(--sp-1); color: var(--text-secondary); font-variant-numeric: tabular-nums; } /* 누르는 영역을 위아래로 넓힘 */
+.week__more a.week__name b { font-weight: var(--fw-bold); color: var(--text-primary); }
 .sub { margin: var(--sp-2) 0 0; font-size: var(--fs-subtitle); line-height: var(--lh-subtitle); color: var(--text-secondary); }
 
 /* 두 사람: 흰 카드 + 사진, 고르면 파랑 테두리(선택됨) */
@@ -325,3 +327,10 @@ body.picked .fig.on { order: -1; }
 /* 처음 화면 → 관계도 전환 (clock-app.js enterMap): 떠오른 사진 · 지도는 원형으로 드러날 때까지 가림 */
 .fx-ghost { position: fixed; z-index: calc(var(--z-sheet) - 1); margin: 0; object-fit: cover; border-radius: var(--r-md); pointer-events: none; transform-origin: 50% 50%; will-change: transform, opacity; }
 body.fx-entering .app-frame { clip-path: circle(0 at 50% 50%); }
+
+/* 머리글 좁은 휴대폰 (모바일 점검 2026-11-29): 로고는 줄어들지 않게(320px에서 탭과 겹치던 문제), 머리글 높이 전체를 누를 수 있게.
+   폭 400px 이하는 '처음' 탭을 숨김(로고가 같은 일) → 360·375px에서 '그날 밤'이 잘리지 않음. 340px 이하는 '재판 목록' → '목록' */
+.appbar__clock { flex: none; align-self: stretch; justify-content: center; }
+@media (max-width: 400px) { .appbar__nav .nav-home { display: none; } }
+@media (max-width: 340px) { .appbar__nav .nav-pre { display: none; } }
+@media (max-width: 760px) { .clock-home .appbar__tools[hidden] { display: none; } } /* 처음 화면에서 안 보이는 출처 버튼이 탭 자리를 차지하지 않게 */

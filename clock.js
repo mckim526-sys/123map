@@ -142,6 +142,7 @@
   }
 
   // ── 다가오는 선고 ── 앞으로 7일 안의 '선고 예정'(없으면 가장 가까운 3건). 같은 날 같은 사건의 피고인은 한 줄로
+  //    3줄에 못 든 7일 안 선고는 아래 '그 밖에' 줄에 날짜·이름으로 (누르면 그 재판)
   (function renderWeek() {
     const box = document.getElementById('week'); if (!box) return;
     const kst = new Date(Date.now() + 9 * 3600e3), ymd = d => d.toISOString().slice(0, 10).replace(/-/g, '.');
@@ -162,7 +163,10 @@
           <span class="week__what"><b>${esc(lead.p.name)}${n ? ` <em>외 ${n}명</em>` : ''}</b><small>${esc(g.r.label)} · ${stageName(g.i)}${g.time ? ` ${esc(g.time)}` : ''}</small></span>
           <span class="week__dday">${dday(g.d)}</span></a></li>`;
       }).join('')}</ol>
-      ${rest > 0 ? `<p class="week__more">이번 주 ${rest}건 더 · <a href="#timeline">일정에서 보기</a></p>` : ''}`;
+      ${rest > 0 ? `<p class="week__more">그 밖에 ${near.slice(list.length, list.length + 3).map(g => { // 3줄에 못 든 선고도 이름은 보이게 (예: 12.4 윤석열 무인기 2심이 '2건 더'에 가려지던 문제)
+        const lead = g.people.find(v => v.p.id === 'yoon') || g.people[0], n = g.people.length - 1, [, m, dd] = g.d.split('.');
+        return `<a class="week__name" data-enter href="${caseHref(lead.p, lead.r)}" aria-label="${esc(`${+m}월 ${+dd}일 ${lead.p.name}${n ? ` 외 ${n}명` : ''} ${g.r.label} ${stageName(g.i)} 선고`)}">${+m}.${dd} <b>${esc(lead.p.name)}</b>${n ? ` 외 ${n}명` : ''}</a>`;
+      }).join(' · ')}${rest > 3 ? ` 외 ${rest - 3}건` : ''}</p>` : ''}`;
     box.hidden = false;
   })();
 })();

@@ -161,6 +161,9 @@
         history.replaceState(history.state, '', `#person/${person.id}/${person.caseId}`);
         toast('요청한 사건을 찾지 못해 이 인물의 첫 재판을 표시합니다.');
       }
+      // 바깥(처음 화면 사진·다가오는 선고 줄·공유 주소)에서 들어온 재판은 휴대폰 시트를 전체 높이로 → 첫 화면에 재판 내용이 보이게
+      //  (처음 화면이 미리 그려 둔 상세가 반 높이로 열려 있어도 전체로)
+      if (fromParent && isMobile()) S.openFull = true;
       return select(person.id, person.caseId);
     }
     const view = location.hash.slice(1) || 'map';
@@ -194,7 +197,9 @@
     if (S.agency !== 'all' && rec.agency !== S.agency) { S.agency = rec.agency; setAgencyChips(); }
     if ($('#compareDialog').open) $('#compareDialog').close();
     S.caseId = rec.id; S.detailOpen = true; S.intro = false;
-    if (!document.body.classList.contains('has-detail')) S.sheet = 'half'; // 처음 열 때는 반 높이
+    if (S.openFull) S.sheet = 'full'; // 바깥에서 들어온 재판은 전체 높이
+    else if (!document.body.classList.contains('has-detail')) S.sheet = 'half'; // 처음 열 때는 반 높이
+    S.openFull = false;
     document.body.classList.add('has-detail');
     setSheet(S.sheet);
     DetailView.show(p, rec, S.agency);
@@ -351,6 +356,25 @@
     return hit ? open(hit.person.id, hit.record.id) : open(a);
   }
 
+  // 휴대폰 관계도(목록형)에서 중심 인물을 바꿈. 상세가 닫혀 있으면 기록을 하나 남김(주소는 그대로 #map)
+  //  → 뒤로 가기를 누르면 처음 화면으로 나가지 않고 앞 사람 중심으로 돌아감 (popstate에서 경로 복원)
+  function egoStep(change, withDetail) {
+    const before = EgoView.trail();
+    change();
+    if (S.detailOpen && withDetail) return withDetail();
+    const after = EgoView.trail();
+    if (!S.detailOpen && before.join() !== after.join()) {
+      history.replaceState({ ...(history.state || {}), ego: before }, '', location.hash);
+      history.pushState({ ego: after }, '', location.hash);
+    }
+    render();
+  }
+  addEventListener('popstate', e => {
+    const trail = e.state && e.state.ego;
+    if (!trail || personRoute(location.hash) || !egoOn()) return;
+    if (EgoView.trail().join() !== trail.join()) { EgoView.setTrail(trail); render(); }
+  });
+
   // ── 클릭 위임 ──
   document.addEventListener('click', e => {
     const t = e.target;
@@ -360,14 +384,13 @@
     const egoMore = t.closest('[data-ego-more]');
     if (egoMore) { EgoView.expand(egoMore.dataset.egoMore); return render(); }
     const egoBack = t.closest('[data-ego-back]');
-    if (egoBack) { EgoView.back(+egoBack.dataset.egoBack); return S.detailOpen ? open(EgoView.center()) : render(); }
+    if (egoBack) return egoStep(() => EgoView.back(+egoBack.dataset.egoBack), () => open(EgoView.center()));
     const egoReset = t.closest('[data-ego-reset]');
-    if (egoReset) { EgoView.reset(egoReset.dataset.egoReset); return render(); }
+    if (egoReset) return egoStep(() => EgoView.reset(egoReset.dataset.egoReset));
     const egoTo = t.closest('[data-ego]');
     if (egoTo) {
       // 상세가 열려 있으면 상세도 따라감(왼쪽이 바뀌면 오른쪽이 따라감), 아니면 중심만 옮김
-      EgoView.go(egoTo.dataset.ego);
-      return S.detailOpen ? open(egoTo.dataset.ego) : render();
+      return egoStep(() => EgoView.go(egoTo.dataset.ego), () => open(egoTo.dataset.ego));
     }
     if (t.closest('[data-intro-skip]')) { history.pushState(null, '', '#map'); return applyRoute(); }
     if (t.closest('[data-close-detail]') || t.closest('#sheetBackdrop')) return closeDetail();
@@ -392,7 +415,11 @@
     }
     const tab = t.closest('[data-case]');
     if (tab) {
-      open(S.selected, tab.dataset.case);
+      // 같은 사람의 다른 사건(사건 칩·다가오는 일정)은 기록을 쌓지 않고 주소만 바꿈 → 뒤로 한 번이면 상세를 나감
+      if (S.detailOpen) {
+        history.replaceState(history.state, '', `#person/${S.selected}/${tab.dataset.case}`);
+        select(S.selected, tab.dataset.case);
+      } else open(S.selected, tab.dataset.case);
       if (e.detail === 0) $('.case-tabs [aria-selected="true"]', detailPanel)?.focus();
       return;
     }
@@ -513,6 +540,7 @@
   matchMedia('(max-width:760px)').addEventListener('change', () => { render(); MapView.centerOnMobile(S.agency); });
 
   Dialogs.init();
+  window.ROUTE_FROM_PARENT = true; // 처음 주소는 늘 바깥(처음 화면·공유 주소)에서 온 것 → 재판 주소면 휴대폰 시트를 전체 높이로
   applyRoute();
   searchInput.disabled = false;
   window.TRIAL_MAP_READY = true;

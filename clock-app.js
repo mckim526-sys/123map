@@ -145,6 +145,9 @@
     const doc = frame.contentDocument;
     const node = doc?.querySelector(`.node[data-id="${CSS.escape(id)}"] .node__dot`)?.getBoundingClientRect();
     if (node?.width) return node;
+    // 휴대폰에서 재판 상세가 전체 높이로 열리면 관계도가 가려지므로 시트 안 인물 사진으로
+    const sheet = doc?.querySelector('body.sheet-full #detail .profile .avatar')?.getBoundingClientRect();
+    if (sheet?.width) return sheet;
     const mobile = doc?.querySelector('.ego-center .ego-center__ava')?.getBoundingClientRect();
     return mobile?.width ? mobile : null;
   }

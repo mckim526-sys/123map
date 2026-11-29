@@ -645,6 +645,36 @@ body.has-detail .detail {
 }
 .case-tabs button:hover { border-color: var(--border-accent); color: var(--text-accent); }
 .case-tabs button.is-active { background: var(--gray-900); border-color: var(--gray-900); color: var(--text-inverse); font-weight: var(--fw-bold); } /* 선택 표시는 상단 특검 칩과 같은 검정 */
+.case-tabs__due { margin-left: 2px; font-size: var(--fs-caption); font-weight: var(--fw-bold); color: var(--text-accent); } /* 칩 안 '12.4 선고' */
+.case-tabs button.is-active .case-tabs__due { color: inherit; }
+.case-scroll { display: contents; } /* 넓은 화면은 특검별 줄 그대로 · 휴대폰은 한 줄 가로 스크롤(아래) */
+/* 다가오는 일정 (상세 맨 위): 가장 가까운 일정 + 가장 가까운 선고 · 다른 사건이면 누르면 그 재판 */
+.next-up { margin: calc(-1 * var(--sp-2)) 0 var(--sp-5); }
+.next-up__label { margin: 0 0 var(--sp-2); font-size: var(--fs-caption); font-weight: var(--fw-bold); color: var(--text-tertiary); }
+.next-up ul { display: flex; flex-direction: column; gap: var(--sp-1); margin: 0; padding: 0; list-style: none; }
+.next-up__item {
+  width: 100%; min-height: var(--h-md); display: flex; align-items: baseline; gap: var(--sp-2); padding: var(--sp-2) var(--sp-3);
+  border: 1px solid var(--border-default); border-radius: var(--r-sm); background: var(--bg-page); text-align: left; font: inherit; font-size: var(--fs-label); color: var(--text-primary);
+}
+.next-up__item b { flex: none; font-variant-numeric: tabular-nums; color: var(--text-accent); }
+.next-up__item span { flex: none; font-weight: var(--fw-bold); }
+.next-up__item em { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-style: normal; color: var(--text-secondary); }
+.next-up__item i { margin-left: auto; font-style: normal; color: var(--text-tertiary); }
+button.next-up__item { cursor: pointer; transition: border-color var(--motion); }
+button.next-up__item:hover { border-color: var(--border-accent); }
+.next-up__item.is-here { background: var(--bg-subtle); }
+.next-up__item.is-here em { color: var(--text-tertiary); }
+@media (max-width: 760px) {
+  .profile { margin-bottom: var(--sp-4); }
+  .next-up { margin: calc(-1 * var(--sp-1)) 0 var(--sp-4); }
+  .case-picker { gap: var(--sp-2); margin-bottom: var(--sp-4); }
+  .case-scroll { display: flex; gap: var(--sp-4); margin-inline: calc(-1 * var(--sp-4)); padding-inline: var(--sp-4); overflow-x: auto; scrollbar-width: none; overscroll-behavior-x: contain; }
+  .case-scroll::-webkit-scrollbar { display: none; }
+  .case-group { display: flex; flex: none; align-items: center; gap: var(--sp-2); }
+  .case-group__label { padding-top: 0; white-space: nowrap; }
+  .case-tabs { flex-wrap: nowrap; }
+  .case-tabs button { flex: none; white-space: nowrap; }
+}
 
 .case-card { display: flex; flex-direction: column; gap: var(--sp-3); padding: var(--sp-4); border-radius: var(--r-md); background: var(--bg-subtle); border: 1px solid var(--border-default); }
 .case-card > .eyebrow { margin-bottom: calc(-1 * var(--sp-2)); } /* 사건의 특검: 제목 바로 위 */
@@ -820,6 +850,7 @@ body.has-detail .detail {
   .toolbar__row:first-child { flex-direction: column; align-items: stretch; }
   .segmented button { flex: 1; min-width: 0; padding: 0 var(--sp-2); }
   .searchbox { max-width: none; margin-left: 0; }
+  .searchbox input { font-size: 16px; } /* 아이폰 사파리는 16px 미만 입력창을 누르면 화면을 확대하고 그대로 둠 */
   .toolbar__row--filter { align-items: flex-start; }
   .toolbar__label { padding-top: 7px; }
   .chips { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-right: calc(-1 * var(--gutter)); padding-right: var(--gutter); }
@@ -1035,6 +1066,39 @@ body.has-detail .detail {
   .is-embedded .toolbar__row:first-child { flex: none; }
   .is-embedded .content-card__head > div { display: block; }
   .is-embedded .content-card__foot { display: block; }
+}
+/* 왼쪽 판(.board)이 좁을 때: 태블릿 세로·큰 휴대폰 가로·좁은 창에서 오른쪽 재판 상세(380px)를 열면 판이 330~720px로 줄어
+   데스크톱 배치(필터·검색 한 줄, 목록 5칸, 달력 이름)가 겹치고 제목이 한 글자씩 꺾임 → 휴대폰과 같은 배치로 쌓음(판 720px 이하) (화면 폭이 아니라 판 폭 기준) */
+.board { container: board / inline-size; }
+@container board (max-width: 720px) {
+  .toolbar, .is-embedded .toolbar { flex-direction: column; align-items: stretch; gap: var(--sp-2); }
+  .toolbar__row:first-child, .is-embedded .toolbar__row:first-child { flex: none; flex-direction: column; align-items: stretch; }
+  .searchbox { max-width: none; margin-left: 0; }
+  .toolbar__row--filter { align-items: flex-start; }
+  .toolbar__label { padding-top: 7px; }
+  .chips { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+  .chips::-webkit-scrollbar { display: none; }
+  .chips button { flex: none; }
+  .content-card__head { flex-direction: column; align-items: stretch; gap: var(--sp-3); }
+  .is-embedded .content-card__head > div { display: block; }
+  .is-embedded .content-card__foot { display: block; }
+  .legend__note { display: none; }
+  .list-head { display: none; }
+  .row { grid-template-columns: minmax(0, 1fr) auto 16px; gap: var(--sp-1) var(--sp-3); padding-inline: var(--sp-4); }
+  .row__who { grid-column: 1; grid-row: 1; margin-bottom: var(--sp-1); }
+  .row__stage { grid-column: 2; grid-row: 1; align-items: flex-end; }
+  .row__case, .row__verdict { grid-column: 1 / 3; }
+  .row > .row__case, .row > .row__verdict { flex-direction: row; align-items: baseline; gap: var(--sp-2); }
+  .row__case b, .row__verdict b { flex: none; max-width: 70%; }
+  .row__go { grid-column: 3; grid-row: 1 / span 3; }
+  .tl-item { grid-template-columns: 56px 1fr; gap: var(--sp-3); }
+  .cal-cell { min-height: 52px; align-items: center; padding: var(--sp-1) 0; }
+  .cal-d { align-self: center; }
+  .cal-evs { display: none; }
+  .cal-dots { display: flex; gap: 2px; justify-content: center; }
+  .cal-nav { flex-wrap: wrap; row-gap: var(--sp-2); }
+  .cal-nav .tl-switch { order: -1; flex: 1 1 100%; }
+  .cal-nav .tl-switch button { flex: 1; }
 }
 
 /* 9-2 ── 그날 밤 (어두운 화면). 지도가 영역을 가득 채우고, 왼쪽에 지금 장면을 겹쳐 둠. 아래는 시간 막대 하나.

@@ -21,11 +21,11 @@
 | `js/model.js` | 데이터 가공: 연결 이유(`linkLabel`), 함께 재판(`triedTogether`, `trialmates`), 필터(`filterPeople`) |
 | `js/layout.js` | 관계도 배치 계산: 힘 기반 배치, 이름표 겹침 풀기 |
 | `js/views/map.js` | 관계도(관계선에 마우스를 올리면 짧은 말풍선, 누르면 그 사건 재판 상세 — 연결 팝업은 2026-11-28 삭제): 시작 화면(오프닝), 데스크톱 인물 중심 보기는 좌우 가지형(가운데 인물 + 양옆 사건 상자, `drawBranch`), 모바일 그래프·특검 필터·검색은 원형·힘 기반 배치와 사건 뱃지, 3단계 전환 애니메이션 |
-| `js/views/detail.js` | 오른쪽 상세 패널(모바일은 아래 시트), 혐의별 나란히 보기 |
+| `js/views/detail.js` | 오른쪽 상세 패널(모바일은 아래 시트), 맨 위 '다가오는 일정'(`nextUp`)·사건 칩 선고일, 혐의별 나란히 보기 |
 | `js/views/list.js` · `timeline.js` | 재판 목록 · 재판 타임라인 |
 | `js/views/ego.js` | 모바일 관계도 목록형(인물 중심 · 사건 중심). 760px 이하는 목록형만('그래프로 보기' 전환은 2026-11-28 삭제) |
 | `js/views/dialogs.js` | 출처·보도 대화상자 |
-| `js/main.js` | 앱 상태(`S`), 주소(#start / #map / #person/…), 클릭 처리, 연동 규칙 |
+| `js/main.js` | 앱 상태(`S`), 주소(#start / #map / #person/…), 클릭 처리, 연동 규칙. 뒤로 가기: 모바일 관계도의 중심 인물 변경은 기록에 남기고(`egoStep`·popstate), 같은 사람의 사건 칩 전환은 기록을 쌓지 않음 |
 | `css/tokens.css` | 디자인 토큰 — **값은 여기서만** 정의 |
 | `css/app.css` | 컴포넌트 스타일 — 토큰만 참조 |
 
