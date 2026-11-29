@@ -1,6 +1,7 @@
 // Reader-facing record of what changed on the site. Add one plain-language line per published change
 // (newest first). The "recently checked trials" list below it is built automatically from lastChecked.
 const SITE_CHANGES = [
+  ['2026-11-29', '변론이 분리된 종합특검 추가기소 사건을 이시원·임기훈, 최주원·노규호 두 재판으로 나누고, 관계도에서 같은 사건·별도 재판(점선)으로 이었습니다.'],
   ['2026-11-29', '재판 상세의 상태 칸에 남아 있던 작업 메모 6건(양호열·이창율·조태용·홍장원·황원진·김남우)을 확인된 사실만으로 고쳤습니다.'],
   ['2026-11-29', '처음 화면에서 재판을 열 때 사진 이동과 관계도 펼침을 동시에 진행하고, 불러오는 중에는 안내가 빨리 보이도록 했습니다.'],
   ['2026-11-29', '처음 화면의 윤석열·김건희 사진을 누르면 사진 아래 표시된 대표 재판 상세와 관계도가 바로 열리도록 바꿨습니다.'],
