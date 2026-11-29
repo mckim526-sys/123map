@@ -9,4 +9,4 @@
 - 2026-11-28: MBC 보도에서 얼굴을 확인한 21명의 사진을 추가했습니다.
 - 2026-11-29: 원본 출처가 연합뉴스로 확인된 사진 24장을 재검토했습니다. 21장은 MBC 방송 화면으로 교체했고, 조영탁·안무성·박창욱은 이름으로 표시합니다.
 - 2026-11-29: 처음 화면 김건희 사진(`clock-keon-podium.jpg`, `clock-keon-podium.webp`)은 사용자가 고른 [MBC 2025년 8월 6일 보도](https://imnews.imbc.com/news/2025/society/article/6742965_36718.html) 이미지의 오른쪽 부분입니다. 원본 합성 파일의 크레딧은 ㈜연합뉴스·김예진입니다.
-- 2026-11-29: 사용자 제공 사진 중 [최은순](https://imnews.imbc.com/news/2026/society/article/6816244_36918.html)과 [김진우](https://imnews.imbc.com/news/2025/society/article/6779656_36718.html)는 MBC 보도에 실린 같은 장면을 확인해 추가했습니다. 두 사진은 마스크를 쓴 모습입니다.
+- 2026-11-29: 사용자 제공 사진 중 [최은순](https://imnews.imbc.com/news/2026/society/article/6816244_36918.html)과 [김진우](https://imnews.imbc.com/news/2025/society/article/6779656_36718.html)는 MBC 보도에 실린 같은 장면을 확인해 추가했습니다. 두 사진은 마스크를 쓴 모습입니다. 최은순 사진의 원본 크레딧은 ㈜연합뉴스·서명곤입니다.
