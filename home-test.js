@@ -118,7 +118,7 @@
     const st = `--d:${delay}ms;--z:${((zf - 1) * 90).toFixed(0)}px;--b:${b.toFixed(3)}`;
     if (!p) return `<span class="tile tile--blank" style="${st}"></span>`;
     const cls = `tile${p.photo ? '' : ' tile--none'}`;
-    const img = p.photo ? `<img src="assets/${esc(p.photoFile || p.id + '.jpg')}" alt="" decoding="async" style="object-position:${esc(p.photoPosition || '50% 25%')}">`
+    const img = p.photo ? `<img src="assets/${esc(p.photoFile || p.id + '.jpg')}" alt="" decoding="async" fetchpriority="low" style="object-position:${esc(p.photoPosition || '50% 25%')}">`
       : `<span class="tile__ini" aria-hidden="true">${esc(p.name.slice(0, 1))}</span>`;
     return `<span class="${cls}" data-id="${esc(p.id)}" style="${st}">${img}<span class="tile__name"><b>${esc(p.name)}</b><small>${esc(p.role || '')}</small></span></span>`;
   };
@@ -134,7 +134,8 @@
     const dark = innerWidth <= 760 ? .7 : 1;
     plane.style.setProperty('--cols', cols);
     // 빈칸 없이: 칸이 사진보다 많으면 처음부터 다시 쓰되 한 바퀴마다 7칸씩 밀어 같은 얼굴이 붙지 않게
-    const n = cols * rows, L = order.length;
+    // 좁은 화면은 칸이 작고 어둡게 깔리므로 얼굴 수를 줄여(휴대폰 40 · 태블릿 72) 사진을 덜 받음 — 넓은 화면은 모두
+    const n = cols * rows, L = Math.min(order.length, W < 680 ? 40 : W < 1200 ? 72 : order.length);
     plane.innerHTML = Array.from({length: n}, (_, k) => tile(order[(k + Math.floor(k / L) * 7) % L], k, cols, rows, dark)).join('');
   }
   layout();

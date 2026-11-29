@@ -56,8 +56,15 @@
   const tags = [nums.find(n => /고합129$/.test(n)) || nums[0], nums.find(n => /노/.test(n)) || nums[1], nums.find(n => /도/.test(n)) || nums[2]].filter(Boolean);
   const FOLD = [[4, 46, -8], [60, 8, 6], [34, 60, -3]];
   const others = persons.filter(p => !FACE[p.id]).sort((a, b) => seed('m' + a.id) - seed('m' + b.id)).sort((a, b) => !!a.photo - !!b.photo); // 사진 없는 인화지는 아래쪽에
-  $('#desk').innerHTML = tags.map((t, i) => `<div class="folder" style="left:${FOLD[i][0]}%;top:${FOLD[i][1]}%;--r:${FOLD[i][2]}deg"><span>${esc(t)}</span></div>`).join('')
-    + others.map((p, i) => `<figure class="pr" style="left:${(-4 + rnd('x' + i) * 100).toFixed(1)}%;top:${(-5 + rnd('y' + i) * 100).toFixed(1)}%;--r:${((rnd('t' + i) - .5) * 40).toFixed(1)}deg">${photo(p) ? `<img src="${photo(p)}" alt="" loading="lazy" decoding="async">` : '<span class="sil"></span>'}<figcaption>${esc(p.name)}</figcaption></figure>`).join('');
+  const desk = $('#desk');
+  // 인화 사진은 책상을 한 번 덮을 만큼만(화면 넓이 ÷ 사진 한 장 넓이) — 좁은 화면에서 사진 100여 장을 한꺼번에 받지 않게.
+  // 위에 놓이는(사진 있는) 것부터 남기고, 화면을 돌리거나 창을 키워도 비지 않게 기기 화면 크기 기준. 자리(i)는 전체 순서 그대로
+  const probe = document.createElement('figure'); probe.className = 'pr'; probe.style.visibility = 'hidden'; desk.append(probe);
+  const pw = probe.offsetWidth || 90; probe.remove();
+  const area = Math.max(innerWidth, screen.width || 0) * Math.max(innerHeight, screen.height || 0);
+  const keep = Math.max(24, Math.min(others.length, Math.ceil(area / (pw * pw * 1.35) * 1.15)));
+  desk.innerHTML = tags.map((t, i) => `<div class="folder" style="left:${FOLD[i][0]}%;top:${FOLD[i][1]}%;--r:${FOLD[i][2]}deg"><span>${esc(t)}</span></div>`).join('')
+    + others.map((p, i) => i < others.length - keep ? '' : `<figure class="pr" style="left:${(-4 + rnd('x' + i) * 100).toFixed(1)}%;top:${(-5 + rnd('y' + i) * 100).toFixed(1)}%;--r:${((rnd('t' + i) - .5) * 40).toFixed(1)}deg">${photo(p) ? `<img src="${photo(p)}" alt="" loading="lazy" decoding="async" fetchpriority="low">` : '<span class="sil"></span>'}<figcaption>${esc(p.name)}</figcaption></figure>`).join('');
 
   addEventListener('clock:home', () => scrollTo(0, 0));
 })();

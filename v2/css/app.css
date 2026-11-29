@@ -19,6 +19,7 @@ button { cursor: pointer; -webkit-tap-highlight-color: transparent; }
 a { color: inherit; }
 p { margin: 0; }
 [hidden] { display: none !important; }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; border: 0; } /* 화면 낭독기에만 읽히는 글 */
 :focus-visible { outline: none; box-shadow: var(--focus-ring); }
 .container { width: 100%; max-width: var(--container); margin-inline: auto; padding-inline: var(--gutter); }
 .mobile-only { display: none; }

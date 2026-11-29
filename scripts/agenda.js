@@ -2,6 +2,7 @@
 //   node scripts/agenda.js            (오늘, 한국 시간)
 //   node scripts/agenda.js --date 2026-11-18
 //   node scripts/agenda.js --json     (기계용)
+//   node scripts/agenda.js --data tests/fixtures/agenda-data.js   (시험용: 다른 데이터 파일)
 // 분류
 //   (한국 시간 18시 이후에 돌리면 — 평일 22시 정기 갱신 — 오늘 예정분도 ①에 넣음. 아침에 돌리면 오늘 것은 아직 열리기 전이라 ④에 둠. --evening / --morning으로 강제)
 //   ① 결과 확인: 어제·그저께 '예정'이던 선고·공판 → 결과가 나왔는지
@@ -10,7 +11,8 @@
 //   ④ 다가오는 일정(오늘 포함 7일): 참고
 const fs = require('fs'), vm = require('vm'), path = require('path');
 const args = process.argv.slice(2);
-const c = {}; vm.runInNewContext(fs.readFileSync(path.join(__dirname, '..', 'reader-data.js'), 'utf8') + ';this.p=persons', c);
+const dataFile = args.includes('--data') ? path.resolve(args[args.indexOf('--data') + 1]) : path.join(__dirname, '..', 'reader-data.js');
+const c = {}; vm.runInNewContext(fs.readFileSync(dataFile, 'utf8') + ';this.p=persons', c);
 
 const kst = new Date(Date.now() + 9 * 3600e3).toISOString();
 const today = (args[args.indexOf('--date') + 1] && args.includes('--date')) ? args[args.indexOf('--date') + 1] : kst.slice(0, 10);

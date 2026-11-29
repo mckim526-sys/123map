@@ -12,7 +12,7 @@
   const tools = document.querySelector('.appbar__tools');
   const isApp = h => /^#(map|list|timeline|night)$/.test(h) || /^#person\//.test(h);
   let frameHash = '', wasApp = false;
-  let bootTimer, failed = false, pendingDetailFocus = '';
+  let bootTimer = 0, failed = false, pendingDetailFocus = '';
   let entering = false;
   let openingCase = null;
 
@@ -29,13 +29,19 @@
 
   function failFrame() {
     if (frame.dataset.ready) return;
-    clearTimeout(bootTimer);
+    clearTimeout(bootTimer); bootTimer = 0;
     failed = true;
     sync();
   }
+  // 15초 제한은 독자가 지도를 보려고 들어온 때부터 잼 — 첫 화면에서 미리 불러오는 동안은 세지 않음
+  // (미리 불러오기가 오래 걸린 뒤 들어오면 아직 불러오는 중인데 '불러오지 못했습니다'가 뜨던 문제)
+  function armBootTimer() {
+    if (bootTimer || failed || !frame.src || frame.dataset.ready || !isApp(location.hash)) return;
+    bootTimer = setTimeout(failFrame, 15000);
+  }
 
   function startFrame(hash, retrying = false) {
-    clearTimeout(bootTimer);
+    clearTimeout(bootTimer); bootTimer = 0;
     delete frame.dataset.ready;
     failed = false;
     frameHash = hash;
@@ -45,7 +51,7 @@
     url.hash = hash;
     frame.src = url.href;
     showLoading(isApp(location.hash));
-    bootTimer = setTimeout(failFrame, 15000);
+    armBootTimer();
   }
   retry.addEventListener('click', () => startFrame(location.hash, true));
 
@@ -92,6 +98,7 @@
     frame.hidden = !showApp && !openingCase?.animation;
     tools.hidden = !showApp;
     showLoading(app);
+    armBootTimer();
     if (pendingDetailFocus !== h) pendingDetailFocus = '';
     // 인물 주소일 때는 지도 안에서 지금 보는 보기를 표시 (처음엔 관계도)
     const enteringApp = app && !wasApp;
@@ -128,7 +135,7 @@
     w.history.replaceState = (...a) => { push(...a); follow(); };
     const pushS = w.history.pushState.bind(w.history);
     w.history.pushState = (...a) => { pushS(...a); follow(); };
-    clearTimeout(bootTimer);
+    clearTimeout(bootTimer); bootTimer = 0;
     failed = false;
     frame.dataset.ready = '1';
     if (location.hash === frameHash) follow();
@@ -274,6 +281,16 @@
       dialog.addEventListener('close', () => { if (isApp(location.hash) && document.activeElement === frame) b.focus(); }, { once: true });
       doc.getElementById(b.dataset.appBtn)?.click();
     }
+  });
+  // 초점이 지도 바깥(머리글 단추 등)에 있을 때도 Esc로 재판 상세를 닫음 — 지도 안 Esc 처리(main.js)로 넘김
+  //  (출처 창을 닫으면 초점이 머리글 '출처' 단추로 돌아와, 그 뒤 Esc가 지도에 닿지 않던 문제)
+  document.addEventListener('keydown', e => {
+    if (e.key !== 'Escape' || e.defaultPrevented || !isApp(location.hash) || !frame.dataset.ready || frame.inert) return;
+    if (document.querySelector('dialog[open]')) return;
+    try {
+      const w = frame.contentWindow;
+      w.document.dispatchEvent(new w.KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+    } catch {}
   });
   // 큰 흐른 시간이 보이는 동안은 머리글 시간을 숨김 (clock.css)
   const big = document.getElementById('elapsed');

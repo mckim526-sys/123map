@@ -328,6 +328,9 @@ const DetailView = (() => {
       </div>
       <div class="detail__body">${markup(person, record, agency)}</div>`;
     panel.scrollTop = 0;
+    // 화면 낭독기에는 패널 전체가 아니라 무엇이 열렸는지 한 줄만 (index.html #detailStatus)
+    const status = document.getElementById('detailStatus');
+    if (status) status.textContent = `${person.name} · ${record.title} 재판 상세`;
     // 휴대폰 사건 칩 한 줄: 고른 사건이 보이게 가로로 맞춤
     const row = panel.querySelector('.case-scroll'), act = row && row.querySelector('.is-active');
     if (act && row.scrollWidth > row.clientWidth) {

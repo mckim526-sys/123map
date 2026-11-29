@@ -166,7 +166,8 @@ const EgoView = (() => {
 
   function render(S, list, search = null) {
     // 중심 인물 맞추기: 특검이 바뀌어 중심 인물이 그 특검에 없으면 그 특검의 대표 인물로
-    if (!trail.length) trail = [Model.agencyRoot(S.agency)];
+    // 상세 주소로 바로 들어오면 그 사람에서 출발 (지나오지 않은 '윤석열 ›' 경로를 붙이지 않음)
+    if (!trail.length) trail = [S.detailOpen ? S.selected : Model.agencyRoot(S.agency)];
     if (S.agency !== lastAgency) {
       lastAgency = S.agency;
       if (S.agency !== 'all' && !Model.get(cur()).agencies.includes(S.agency)) reset(Model.agencyRoot(S.agency));

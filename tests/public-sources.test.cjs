@@ -31,16 +31,26 @@ test('record notes stay within three lines (80 characters)', () => {
 });
 
 // 재판부 칸(심급 stages[i][1], 추가 일정 next[][1])에는 법원·재판부·사건번호·시간만 — 판사 이름(재판장·주심·배석)은 쓰지 않음
+const COURT = /법원|지법|고법|재판부|단독|합의|형사|민사|대법|특검|^지원$|^[가-힣]{2,}지원$/;
+const STOP = new Set(['확정', '취하', '보도', '선고', '미확인', '진행', '미정', '예정', '심리', '변론', '종결', '기각', '파기', '환송', '미진행', '미도달', '공판', '항소', '상고']);
+const isName = x => /^[가-힣]{2,4}$/.test(x) && !COURT.test(x) && !STOP.has(x);
+// 직함이 이름 앞('재판장 지귀연', '(대법관 노태악)')이든 뒤('지귀연 부장판사')든, 칸 안 어디에 있든 잡음
+const TITLE = '재판장|주심|배석|부장판사|판사|대법관';
+const judgeIn = court => new RegExp(`(${TITLE})\\s*[가-힣]{2,4}|[가-힣]{2,4}\\s*(${TITLE})(?![가-힣])`).test(court)
+  || court.split(/\s+·\s+|[()]/).some(seg => seg.split(/\s*·\s*/).filter(Boolean).some(x => isName(x.trim())));
+
+test('judge-name check catches titles before or after the name', () => {
+  for (const bad of ['형사합의25부 · 재판장 지귀연', '형사합의25부(재판장 지귀연)', '대법원 2부 · 대법관 노태악', '대법원 2부 · 주심 노태악',
+    '서울고법 형사12-1부 · 지귀연 부장판사', '서울중앙지법 형사25부 · 지귀연']) assert.ok(judgeIn(bad), bad);
+  for (const ok of ['서울중앙지법 형사25부 · 2025고합129 등', '서울고법 형사12-1부 · 2026노648', '대법원 전원합의체 · 2026도1234',
+    '대법원 2부', '중앙지역군사법원', '서울중앙지법 형사합의27부 · 2025고합1506', '오전 10시 15분', '']) assert.ok(!judgeIn(ok), ok);
+});
+
 test('court fields do not name judges', () => {
-  const COURT = /법원|지법|고법|재판부|단독|합의|형사|민사|대법|특검|^지원$|^[가-힣]{2,}지원$/;
-  const STOP = new Set(['확정', '취하', '보도', '선고', '미확인', '진행', '미정', '예정', '심리', '변론', '종결', '기각', '파기', '환송', '미진행', '미도달', '공판', '항소', '상고']);
-  const isName = x => /^[가-힣]{2,4}$/.test(x) && !COURT.test(x) && !STOP.has(x);
-  const judgeSeg = seg => /^주심\s*[가-힣]{2,4}/.test(seg) || /^[가-힣]{2,4}\s*(재판장|부장판사|판사|대법관)$/.test(seg)
-    || seg.split(/\s*·\s*/).filter(Boolean).some(isName);
   for (const person of data.data.persons) for (const record of person.records) {
     const rows = [...(record.stages || []).map((st, i) => [`${i + 1}심`, st && st[1]]), ...(record.next || []).map(nx => ['일정', nx && nx[1]])];
-    for (const [where, court] of rows) for (const seg of String(court || '').split(/\s+·\s+/)) {
-      assert.ok(!judgeSeg(seg.trim()), `${person.name}/${record.id} ${where} 재판부 칸에 판사 이름: "${court}"`);
+    for (const [where, court] of rows) {
+      assert.ok(!judgeIn(String(court || '')), `${person.name}/${record.id} ${where} 재판부 칸에 판사 이름: "${court}"`);
     }
   }
 });

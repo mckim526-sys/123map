@@ -6,6 +6,36 @@
 //    (배지만 '12월 4일 선고 예정'으로 남아 심급 칸과 어긋나지 않게). 메모는 '…예정입니다' → '…예정이었습니다'
 //  · 데이터 원본 값은 s.scheduled에 남김 (필요하면 화면에서 참고)
 // clock.html은 reader-data.js 바로 뒤에, v2는 loader.js가 데이터 다음에 불러옴.
+
+// 형태 보정: 데이터에 칸 하나가 빠져도(인물의 agencies, 기록의 charges, 빈 심급 칸 등) 화면 전체가 멈추지 않게
+// 빈 목록·빈 칸으로 채움. 기록이 하나도 없는 인물은 화면에 그릴 수 없어 뺌. 바로잡는 기준은 tests/data-shape.test.cjs
+(function () {
+  if (typeof persons === 'undefined' || !Array.isArray(persons)) return;
+  const arr = v => Array.isArray(v) ? v : [];
+  const str = v => v == null ? '' : String(v);
+  const cell = (s, n) => Array.isArray(s) ? s.map(str) : Array(n).fill('');
+  const fixed = [];
+  for (let i = persons.length - 1; i >= 0; i--) {
+    const p = persons[i];
+    const records = p && typeof p === 'object' ? arr(p.records).filter(r => r && typeof r === 'object' && r.id) : [];
+    if (!p || !p.id || !records.length) { persons.splice(i, 1); fixed.push(p && p.id || '(빈 인물)'); continue; }
+    p.records = records;
+    if (!Array.isArray(p.agencies)) { p.agencies = []; fixed.push(p.id); }
+    p.name = str(p.name); p.role = str(p.role);
+    records.forEach(r => {
+      ['agency', 'title', 'label', 'status', 'note'].forEach(k => { r[k] = str(r[k]); });
+      r.stages = [0, 1, 2].map(k => cell(arr(r.stages)[k], 3));
+      r.charges = arr(r.charges).filter(c => c && typeof c === 'object').map(c => Object.assign(c, {
+        name: str(c.name), act: str(c.act), judgments: [0, 1, 2].map(k => str(arr(c.judgments)[k])),
+      }));
+      r.members = arr(r.members).length ? r.members : [p.id];
+      r.news = arr(r.news).filter(n => n && n.url);
+      if (r.next !== undefined) r.next = arr(r.next).filter(Array.isArray).map(n => cell(n));
+    });
+  }
+  if (fixed.length && typeof console !== 'undefined') console.warn('재판 데이터 형태 보정:', fixed.reverse().join(', '));
+})();
+
 (function () {
   if (typeof persons === 'undefined') return;
   const today = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10).replace(/-/g, '.');

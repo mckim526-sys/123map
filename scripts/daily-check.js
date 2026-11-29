@@ -1,11 +1,14 @@
 // 매일 밤 자동 점검(AI 없음) — GitHub Actions(.github/workflows/daily-check.yml)가 실행합니다.
 // 평일 22시 정기 갱신이 끝난 뒤(23:30) 돌려서, 아직 반영되지 않은 재판을 이슈 본문(마크다운)으로 정리합니다.
-//   node scripts/daily-check.js [--tests-failed] [--date YYYY-MM-DD]   → 표준 출력: 이슈 본문. 확인할 것이 없으면 빈 출력
+//   node scripts/daily-check.js [--tests-failed] [--date YYYY-MM-DD] [--data 파일]   → 표준 출력: 이슈 본문. 확인할 것이 없으면 빈 출력
+//   (--date·--data는 시험용: tests/finality-and-agenda.test.cjs가 고정된 가짜 데이터로 돌림)
 const { execFileSync } = require('child_process');
 const path = require('path');
 const di = process.argv.indexOf('--date'); // 시험용: --date YYYY-MM-DD
 const historical = di > 0 ? ['--evening', '--date', process.argv[di + 1]] : [];
-const out = JSON.parse(execFileSync(process.execPath, [path.join(__dirname, 'agenda.js'), '--json', ...historical], { encoding: 'utf8' }));
+const fi = process.argv.indexOf('--data');
+const dataFile = fi > 0 ? ['--data', process.argv[fi + 1]] : [];
+const out = JSON.parse(execFileSync(process.execPath, [path.join(__dirname, 'agenda.js'), '--json', ...historical, ...dataFile], { encoding: 'utf8' }));
 const testsFailed = process.argv.includes('--tests-failed');
 
 const line = x => `- ${x.date} · **${x.stage} ${x.text}** · ${x.label} (${x.agency}) — ${x.caseOnly ? '사건 기일 · 출석 대상 미확인' : x.people.map(v => v.name).join('·')}${x.court ? ` · ${x.court}` : ''}`;

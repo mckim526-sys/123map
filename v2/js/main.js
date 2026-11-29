@@ -49,6 +49,8 @@
       if (S.intro && home) MapView.renderIntro();
       else MapView.render(S, S.detailOpen && search.query ? Model.filterPeople(S.agency, '') : list);
     }
+    // 처음 화면(clock.html) 전환이 켠 '움직임 생략'(MAP_SKIP_ANIM)은 바로 이 그리기 한 번용 — 관계도가 아닌 보기였어도 남기지 않음
+    window.MAP_SKIP_ANIM = false;
     const sel = S.detailOpen ? { id: S.selected, caseId: S.caseId } : null;
     ListView.render(list, S.agency, sel, search);
     TimelineView.render(list, S.agency, sel, search);
@@ -126,7 +128,7 @@
     MapView.centerOnMobile(S.agency);
   }
 
-  const VIEWS = ['map', 'list', 'timeline', 'night'];
+  const VIEWS = Route.VIEWS;
 
   // ── 주소 ──
   // 시작 화면을 벗어나는 조작(필터·검색 등)은 주소를 #map 으로 바꿔 둠
@@ -135,28 +137,17 @@
     if (location.hash === '#start' || !location.hash) history.replaceState(null, '', '#map');
   };
 
-  // #person/<id>/<caseId> — 존재하지 않는 인물이면 null
-  function personRoute(hash) {
-    const parts = String(hash || '').split('/');
-    if (parts[0] !== '#person' || !parts[1] || parts.length > 3) return null;
-    try {
-      const id = decodeURIComponent(parts[1]), cid = parts[2] ? decodeURIComponent(parts[2]) : '';
-      const p = Model.people.find(v => v.id === id);
-      if (!p?.records?.length) return null;
-      const record = p.records.find(r => r.id === cid);
-      return { id: p.id, caseId: (record || p.records[0]).id, missingCase: !!cid && !record };
-    } catch { return null; }
-  }
+  // 주소 해석은 route.js(Route) — tests/navigation.test.cjs가 같은 함수를 시험함
+  const personRoute = hash => Route.person(hash, Model.people);
 
   // 현재 주소를 화면 상태로 반영
   function applyRoute() {
     returningFromDetail = false;
-    const person = personRoute(location.hash);
-    // 바깥(clock.html의 링크·주소)에서 인물 주소로 들어오면 늘 관계도에서 엶. 지도 안에서 고른 인물은 보던 보기 그대로(go()는 hashchange 없음)
     const fromParent = window.ROUTE_FROM_PARENT; window.ROUTE_FROM_PARENT = false;
+    const route = Route.plan(location.hash, Model.people, S.view, fromParent);
+    const person = route.person;
     if (person) {
-      // 그날 밤 보기는 재판 상세를 숨기므로, 뒤로·앞으로 가기로 상세 주소가 와도 관계도로 바꿔 보이게
-      if ((fromParent && S.view !== 'map') || S.view === 'night') setView('map');
+      if (route.view) setView(route.view);
       if (person.missingCase) {
         history.replaceState(history.state, '', `#person/${person.id}/${person.caseId}`);
         toast('요청한 사건을 찾지 못해 이 인물의 첫 재판을 표시합니다.');
@@ -164,18 +155,17 @@
       // 바깥(처음 화면 사진·다가오는 선고 줄·공유 주소)에서 들어온 재판은 휴대폰 시트를 전체 높이로 → 첫 화면에 재판 내용이 보이게
       //  (처음 화면이 미리 그려 둔 상세가 반 높이로 열려 있어도 전체로)
       if (fromParent && isMobile()) S.openFull = true;
+      // 바깥에서 새로 들어온 인물은 모바일 관계도 경로도 그 사람에서 새로 시작 (미리 그려 둔 다른 사람 경로가 앞에 붙지 않게)
+      if (fromParent) EgoView.reset(person.id);
       return select(person.id, person.caseId);
     }
-    const view = location.hash.slice(1) || 'map';
-    if (VIEWS.includes(view) && view !== S.view) setView(view);
-    if (!location.hash || location.hash === '#start') { // 처음 화면은 clock (안에 들어가 있으면 관계도)
+    if (route.home) { // 처음 화면은 clock (안에 들어가 있으면 관계도)
       if (window.top === window) return location.replace('../clock.html');
       history.replaceState(null, '', '#map');
     }
-    const start = !VIEWS.includes(view);
-    if (start && S.view !== 'map') setView('map');
-    if (start) history.replaceState(null, '', '#map'); // 알 수 없는 주소는 전체 관계도
-    if (start) {
+    if (route.view !== S.view) setView(route.view);
+    if (route.unknown) { // 알 수 없는 주소는 전체 관계도
+      history.replaceState(null, '', '#map');
       S.agency = 'all'; S.query = ''; searchInput.value = ''; detailOpener = null;
       setAgencyChips();
     }
@@ -256,7 +246,7 @@
       detailPanel.setAttribute('aria-label', '재판 상세');
       if (!detailPanel.contains(document.activeElement) && !$('dialog[open]')) $('.sheet-handle', detailPanel)?.focus();
     } else {
-      for (const attr of ['role', 'aria-modal', 'aria-label']) detailPanel.removeAttribute(attr);
+      for (const attr of ['role', 'aria-modal']) detailPanel.removeAttribute(attr); // 이름(aria-label '재판 상세')은 늘 둠 (index.html)
     }
   }
 

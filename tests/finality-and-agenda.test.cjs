@@ -56,14 +56,42 @@ test('a notice that no appeal was filed is not a charge ruling', () => {
   }
 });
 
+// 일정 점검(scripts/agenda.js · daily-check.js)은 고정된 가짜 데이터로 시험 — 실제 데이터에 밀린 확인 항목을
+// 정답으로 두면, 그 항목을 정상 반영하는 순간 검사가 실패해 매일 밤 '회귀 검사 실패' 이슈가 올라옴
+const FIXTURE = path.join(__dirname, 'fixtures', 'agenda-data.js');
+
+test('agenda sorts fixture records into result, appeal, overdue and upcoming checks', () => {
+  const out = JSON.parse(execFileSync(process.execPath,
+    [path.join(root, 'scripts/agenda.js'), '--json', '--evening', '--date', '2026-11-29', '--data', FIXTURE], { encoding: 'utf8' }));
+  const rows = list => out[list].map(x => [x.date, x.label, x.text, x.people.map(v => v.name).join('·')].join(' | '));
+  assert.deepEqual(rows('check'), ['2026-11-28 | 어제 선고 | 선고 예정 | 파하가', '2026-11-29 | 오늘 공판 | 공판 예정 | 파하가']);
+  assert.deepEqual(rows('appeal'), ['2026-11-17 | 공동 사건 | 징역 1년 6개월·집행유예 2년 | 가나다·라마바', '2026-11-17 | 공동 사건 | 벌금 1천만 원 | 사아자']);
+  assert.deepEqual(rows('overdue'), ['2026-11-20 | 지난 선고 | 선고 예정 | 파하가']);
+  assert.deepEqual(rows('upcoming'), ['2026-12-02 | 다가오는 선고 | 결심공판 예정 | ', '2026-12-03 | 다가오는 선고 | 선고 예정 | 파하가']);
+  assert.equal(out.upcoming[0].caseOnly, true);
+  // 아침에 돌리면 오늘 예정분은 아직 열리기 전이라 결과 확인이 아니라 다가오는 일정
+  const morning = JSON.parse(execFileSync(process.execPath,
+    [path.join(root, 'scripts/agenda.js'), '--json', '--morning', '--date', '2026-11-29', '--data', FIXTURE], { encoding: 'utf8' }));
+  assert.deepEqual(morning.check.map(x => x.label), ['어제 선고']);
+  assert.ok(morning.upcoming.some(x => x.label === '오늘 공판'));
+});
+
 test('daily issue text keeps co-defendant outcomes separate and reports actual Korean run time', () => {
   const kstMinute = () => new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 16).replace('T', ' ');
   const before = kstMinute();
-  const report = execFileSync(process.execPath, [path.join(root, 'scripts/daily-check.js'), '--date', '2026-11-29'], { encoding: 'utf8' });
+  const report = execFileSync(process.execPath, [path.join(root, 'scripts/daily-check.js'), '--date', '2026-11-29', '--data', FIXTURE], { encoding: 'utf8' });
   const after = kstMinute();
   const date = report.match(/^([\d-]+ \d{2}:\d{2}) 자동 점검 \(한국 시간 · 조회 기준 2026-11-29\)/)?.[1];
   assert.ok(date && before <= date && date <= after, report);
-  assert.match(report, /\*\*1심 징역 1년 6개월·집행유예 2년\*\*[^\n]*김오진·황승호 · 서울/);
-  assert.match(report, /\*\*1심 벌금 1천만 원\*\*[^\n]*김태영 · 서울/);
-  assert.doesNotMatch(report, /\*\*1심 징역 1년 6개월·집행유예 2년\*\*[^\n]*김태영/);
+  assert.match(report, /\*\*1심 징역 1년 6개월·집행유예 2년\*\*[^\n]*가나다·라마바 · 서울/);
+  assert.match(report, /\*\*1심 벌금 1천만 원\*\*[^\n]*사아자 · 서울/);
+  assert.doesNotMatch(report, /\*\*1심 징역 1년 6개월·집행유예 2년\*\*[^\n]*사아자/);
+  assert.doesNotMatch(report, /차카타|확정/);
+  assert.match(report, /지난 일정이 아직 '예정'으로 남음 \(1건\)/);
+  assert.doesNotMatch(report, /회귀 검사 실패/);
+});
+
+test('daily check runs on the real data without errors', () => {
+  const report = execFileSync(process.execPath, [path.join(root, 'scripts/daily-check.js'), '--tests-failed'], { encoding: 'utf8' });
+  assert.match(report, /### ⚠️ 회귀 검사 실패/);
 });

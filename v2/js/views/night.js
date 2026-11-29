@@ -273,7 +273,7 @@ const NightView = (() => {
       if (!result || /미확인|미진행|미도달|판단 전/.test(result)) return '';
       const due = /예정/.test(result + (s[2] || ''));
       const text = due ? `${date} ${result}` : `윤석열 ${result}${date ? ` · ${date}` : ''}`;
-      return `<div${due ? ' class="is-due"' : ''}><dt>${k + 1}심</dt><dd>${esc(text)}</dd></div>`;
+      return `<div${due ? ' class="is-due"' : ''}><dt>${stageName(k + 1)}</dt><dd>${esc(text)}</dd></div>`;
     }).join('');
   }
   function readPanel(e) {

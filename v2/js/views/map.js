@@ -95,6 +95,7 @@ const MapView = (() => {
     if (key && key === layoutKey && last?.egoMode && $$('.node', nodeLayer).length) {
       last.activeCase = S.detailOpen ? last.center.records.find(r => r.id === S.caseId) || null : null;
       markActiveCase();
+      window.MAP_SKIP_ANIM = false; // 처음 화면 전환용 '움직임 생략'은 이번 한 번 — 다시 그리지 않았어도 지워서 다음 조작에 새지 않게
       return;
     }
     layoutKey = key;

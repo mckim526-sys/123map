@@ -26,7 +26,8 @@
 | `js/views/ego.js` | 모바일 관계도 목록형(인물 중심 · 사건 중심). 760px 이하는 목록형만('그래프로 보기' 전환은 2026-11-28 삭제) |
 | `js/terms.js` | 재판 상세 '이 재판에 나온 용어' 풀이 목록(`TERMS`, `termsIn`) — 쉬운 풀이, 법령·판결문 기준으로 고침 |
 | `js/views/dialogs.js` | 출처·보도 대화상자 |
-| `js/main.js` | 앱 상태(`S`), 주소(#start / #map / #person/…), 클릭 처리, 연동 규칙. 뒤로 가기: 모바일 관계도의 중심 인물 변경은 기록에 남기고(`egoStep`·popstate), 같은 사람의 사건 칩 전환은 기록을 쌓지 않음 |
+| `js/route.js` | 주소 해석(`Route.person`·`Route.plan`) — 화면과 떨어진 순수 함수, `tests/navigation.test.cjs`가 그대로 시험. 상세 주소는 바깥에서 오거나 '그날 밤'이면 관계도로 |
+| `js/main.js` | 앱 상태(`S`), 주소 반영(`applyRoute` — 해석은 route.js), 클릭 처리, 연동 규칙. 뒤로 가기: 모바일 관계도의 중심 인물 변경은 기록에 남기고(`egoStep`·popstate), 같은 사람의 사건 칩 전환은 기록을 쌓지 않음 |
 | `css/tokens.css` | 디자인 토큰 — **값은 여기서만** 정의 |
 | `css/app.css` | 컴포넌트 스타일 — 토큰만 참조 |
 
