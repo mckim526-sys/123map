@@ -59,7 +59,7 @@
   const caseHref = (p, r) => `#person/${encodeURIComponent(p.id)}/${encodeURIComponent(r.id)}`;
 
   // ── 가운데 두 사람 ── (사진 교체: file·위치·출처 표기)
-  const FIG_PHOTO = {yoon: {file: 'clock-yoon', pos: '50% 25%', credit: ''}, keon: {file: 'clock-keon', pos: '50% 35%', credit: ''}};
+  const FIG_PHOTO = {yoon: {file: 'clock-yoon', pos: '50% 25%', credit: ''}, keon: {file: 'clock-keon-podium', pos: '50% 35%', credit: ''}};
   const figFace = p => { const o = FIG_PHOTO[p.id]; return o ? `<span class="fig-photo"><picture><source srcset="assets/${esc(o.file)}.webp" type="image/webp"><img class="fig-img" src="assets/${esc(o.file)}.jpg" alt="${esc(p.name)}" style="object-position:${esc(o.pos)}"></picture>${o.credit ? `<span class="fig-credit">${esc(o.credit)}</span>` : ''}</span>` : `<span class="fig-photo">${face(p, 'fig-img')}</span>`; };
   const stage = document.getElementById('stage'), list = document.getElementById('cases');
   const FIGS = ['yoon', 'keon'].map(id => byId.get(id));
