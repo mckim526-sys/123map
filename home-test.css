@@ -233,7 +233,7 @@ body.copy-days .since { display: none; } /* 제목이 '그날 밤 이후 N일'�
 .appbar__tools .appbar__search { display: inline-flex; align-items: center; gap: 6px; }
 .appbar__tools .appbar__search[hidden] { display: none; }
 .appbar__search svg { flex: none; width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
-.appbar__search[aria-expanded="true"] { background: var(--text-inverse, #fff); border-color: var(--text-inverse, #fff); color: var(--gray-900, #111); }
+.appbar__tools .appbar__search[aria-expanded="true"] { background: var(--text-inverse, #fff); border-color: var(--text-inverse, #fff); color: var(--gray-900, #111); }
 @media (max-width: 760px) {
   .appbar__tools .appbar__search { display: inline-grid; place-items: center; width: var(--h-sm); padding: 0; }
 }
