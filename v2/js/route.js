@@ -1,10 +1,10 @@
 // 주소(해시) 해석 — 화면과 떨어진 순수 함수라 main.js가 쓰고 tests/navigation.test.cjs가 그대로 시험함
-//   #map #list #timeline #night   보기
+//   #now #map #list #timeline #night   보기 (#now 지금 재판, 2026-11-30)
 //   #person/<id>[/<case>]         인물 재판 상세 (없는 사건이면 그 사람의 첫 재판)
 //   빈 주소 · #start              처음 화면(clock.html) — 안에 들어가 있으면 관계도
 //   그 밖                          전체 관계도로
 const Route = (() => {
-  const VIEWS = ['map', 'list', 'timeline', 'night'];
+  const VIEWS = ['now', 'map', 'list', 'timeline', 'night'];
 
   // #person/<id>/<caseId> — 존재하지 않는 인물이거나 형태가 틀리면 null
   function person(hash, people) {

@@ -61,6 +61,20 @@ test('v2: the app loads route.js before main.js', () => {
   assert.match(fs.readFileSync(path.join(root, 'v2/js/main.js'), 'utf8'), /Route\.plan\(location\.hash/);
 });
 
+// '지금 재판'(#now, 2026-11-30): 주소·탭·화면 모듈이 서로 맞는지 (MBC 판에서 옮긴 now.js·vtimeline.js)
+test('v2: the now view has an address, tabs and its modules', () => {
+  assert.ok(Route.VIEWS.includes('now'));
+  const loader = fs.readFileSync(path.join(root, 'v2/js/loader.js'), 'utf8');
+  const order = ['js/views/list.js', 'js/views/vtimeline.js', 'js/views/timeline.js', 'js/views/now.js'].map(m => loader.indexOf(`'${m}'`));
+  assert.ok(order.every(i => i > 0), 'loader에 모듈이 빠짐');
+  assert.deepEqual([...order].sort((a, b) => a - b), order, 'now.js는 list·timeline 다음 (main.js는 모듈 목록 뒤에 따로 불러옴)');
+  assert.match(fs.readFileSync(path.join(root, 'v2/index.html'), 'utf8'), /data-view="now"[^]*id="nowPane"/);
+  for (const page of ['clock.html', 'home-test.html', 'desk-test.html', 'clock-preview.html']) {
+    assert.match(fs.readFileSync(path.join(root, page), 'utf8'), /<a href="#now" data-go="now">/, page);
+  }
+  assert.match(fs.readFileSync(path.join(root, 'clock-app.js'), 'utf8'), /\^#\(now\|map\|list\|timeline\|night\)\$/);
+});
+
 // ── 옛 화면(v1.html 보관본) ──
 const { personRoute } = require('../routing.js');
 test('v1: every current person/case permalink resolves to that exact record', () => {

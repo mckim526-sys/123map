@@ -1,6 +1,6 @@
 // clock.html 안의 재판 지도: 처음엔 '흐른 시간 + 두 사람', 머리글의 보기(관계도·재판 목록·타임라인·그날 밤)나
 // 인물 이름을 누르면 같은 페이지 안에서 v2 재판 지도를 엽니다. 머리글 왼쪽 흐른 시간을 누르면 처음 화면으로.
-// 주소: clock.html (처음) · #map #list #timeline #night · #person/<id>/<caseId>
+// 주소: clock.html (처음) · #now #map #list #timeline #night · #person/<id>/<caseId>
 (function () {
   const frame = document.getElementById('appFrame');
   const loading = document.getElementById('appLoading'); // 관계도를 처음 불러오는 동안의 안내
@@ -10,7 +10,7 @@
   loading.append(retry);
   const version = new URL(document.currentScript.src).searchParams.get('v');
   const tools = document.querySelector('.appbar__tools');
-  const isApp = h => /^#(map|list|timeline|night)$/.test(h) || /^#person\//.test(h);
+  const isApp = h => /^#(now|map|list|timeline|night)$/.test(h) || /^#person\//.test(h);
   let frameHash = '', wasApp = false;
   let bootTimer = 0, failed = false, pendingDetailFocus = '';
   let entering = false;

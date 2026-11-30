@@ -62,6 +62,7 @@
     if (S.view === 'timeline') $('#resultCount').textContent = `${TimelineView.count()}건`;
     NightView.render();
     if (S.view === 'night') $('#resultCount').textContent = `장소 ${NightView.count()}곳`;
+    NowView.render(list, S.agency, search); // 지금 재판 (보이지 않으면 그리지 않음)
     // 관계도: 실제로 그려진 인원 (좌우 가지형은 여러 사건에 걸친 사람이 상자마다 나오므로 한 번만 셈)
     if (showGraph) $('#resultCount').textContent = `${new Set($$('#nodeLayer .node').map(n => n.dataset.id || n.dataset.intro)).size}명`;
     if (mapResults || (S.view === 'list' && search.query)) {
@@ -71,17 +72,18 @@
     if (S.view === 'list' && !search.query) $('#mapContext').textContent = '인물마다 대표 사건의 최근 판단과 진행 단계를 보여 줍니다 · 누르면 재판 상세가 열립니다';
     if (S.view === 'timeline') $('#mapContext').textContent = '위 건수는 전체 기간 기준입니다. 달이나 날짜를 고르면 해당 일정이 아래에 표시됩니다.';
     if (S.view === 'night') $('#mapContext').textContent = '2024년 12월 3일 밤, 어디서 무슨 일이 있었나 · 장소를 누르면 그곳의 일과 이어지는 재판을 봅니다';
-    $('#viewTitle').textContent = { map: '인물·사건 연결 지도', list: '재판 목록', timeline: '재판 타임라인', night: '그날 밤, 장소별로' }[S.view];
+    if (S.view === 'now') $('#mapContext').textContent = '다음 선고와 앞으로 7일 일정, 최근 판결을 먼저 봅니다 · 누르면 재판 상세가 열립니다';
+    $('#viewTitle').textContent = { now: '지금 재판', map: '인물·사건 연결 지도', list: '재판 목록', timeline: '재판 타임라인', night: '그날 밤, 장소별로' }[S.view];
     syncSheetAccessibility();
   }
 
   // 목록·타임라인으로 넘어가면 선택한 인물이 보이는 위치로 스크롤
   function revealSelection() {
     if (!S.detailOpen) return;
-    // 타임라인은 목록 보기일 때만 그 인물 일정으로 이동 (달력 보기는 그 사람 일정이 있는 달을 맨 위에 보여 줌)
-    const pane = S.view === 'list' ? $('#listPane') : S.view === 'timeline' && TimelineView.mode() === 'list' ? $('#timelinePane') : null;
+    // 재판 목록만 (타임라인 달력은 그 사람 일정이 있는 달을 맨 위에, 세로형은 오늘 위치에서 그 사람 카드를 강조)
+    const pane = S.view === 'list' ? $('#listPane') : null;
     if (!pane) return; // 관계도 보기에서는 스크롤할 목록이 없음
-    const target = S.view === 'list' ? $('.row.is-selected', pane) : $('.tl-item.is-mine', pane); // 타임라인: 그 인물의 첫 일정
+    const target = $('.row.is-selected', pane);
     if (!target) return;
     pane.scrollTop = target.getBoundingClientRect().top - pane.getBoundingClientRect().top + pane.scrollTop - pane.clientHeight / 3;
   }
@@ -389,6 +391,8 @@
       // 상세가 열려 있으면 상세도 따라감(왼쪽이 바뀌면 오른쪽이 따라감), 아니면 중심만 옮김
       return egoStep(() => EgoView.go(egoTo.dataset.ego), () => open(egoTo.dataset.ego));
     }
+    const goto = t.closest('[data-goto-view]'); // 지금 재판의 '타임라인에서 모두 보기' 등: 그 보기 탭을 누른 것처럼
+    if (goto) return $(`.segmented button[data-view="${goto.dataset.gotoView}"]`)?.click();
     if (t.closest('[data-intro-skip]')) { history.pushState(null, '', '#map'); return applyRoute(); }
     if (t.closest('[data-close-detail]') || t.closest('#sheetBackdrop')) return closeDetail();
     const edge = t.closest('[data-edge]');
@@ -496,6 +500,7 @@
     $('#listPane').hidden = S.view !== 'list';
     $('#timelinePane').hidden = S.view !== 'timeline';
     $('#nightPane').hidden = S.view !== 'night';
+    $('#nowPane').hidden = S.view !== 'now';
   }
   $$('button[data-view]').forEach(b => b.addEventListener('click', () => {
     setView(b.dataset.view);
@@ -505,7 +510,7 @@
       history.pushState(null, '', '#night');
     } else if (!personRoute(location.hash)) history.replaceState(null, '', '#' + S.view);
     render();
-    $('#listPane').scrollTop = 0; $('#timelinePane').scrollTop = 0;
+    $('#listPane').scrollTop = 0; $('#timelinePane').scrollTop = 0; $('#nowPane').scrollTop = 0;
     if (S.view === 'timeline') TimelineView.focusCalendar(); // 타임라인 탭 → 달력 맨 위
     revealSelection();
   }));
