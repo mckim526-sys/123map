@@ -1,5 +1,5 @@
 // 주소(해시) 해석 — 화면과 떨어진 순수 함수라 main.js가 쓰고 tests/navigation.test.cjs가 그대로 시험함
-//   #now #map #list #timeline #night   보기 (#now 지금 재판, 2026-11-30)
+//   #now #map #list #timeline #night   보기 (#now 지금 재판: 사내판 추가)
 //   #person/<id>[/<case>]         인물 재판 상세 (없는 사건이면 그 사람의 첫 재판)
 //   빈 주소 · #start              처음 화면(clock.html) — 안에 들어가 있으면 관계도
 //   그 밖                          전체 관계도로

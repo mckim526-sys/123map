@@ -1,9 +1,9 @@
-// 세로형 타임라인 (타임라인 보기의 '타임라인' 방식, 2026-11-30 MBC 판 123journal에서 옮김)
+// 세로형 타임라인 (타임라인 보기의 세 번째 방식 '타임라인')
 // 왼쪽 연월 탐색 메뉴(약 18%) + 오른쪽 세로 타임라인(약 82%). 미래 일정은 위, 과거 이력은 아래, 그 사이에 TODAY 구분선.
 //
 // 데이터는 JSON 배열로 받습니다(VTimeline.mount(root, items, opts)). 항목 하나:
-//   { id, date: 'YYYY.MM.DD' | 'YYYY-MM-DD', time?, order?(같은 날 순서, 분), title, detail?, meta?, type?, kind?, note?, mine?,
-//     links?: [{ label, href? } | { label, id, caseId, me?, sr? }] }   // id·caseId가 있으면 그 인물의 재판 상세를 엶 (sr: 검색 결과 표시)
+//   { id, date: 'YYYY.MM.DD' | 'YYYY-MM-DD', time?, title, detail?, meta?, type?, kind?, note?, mine?,
+//     links?: [{ label, href? } | { label, id, caseId, me? }] }   // id·caseId가 있으면 그 인물의 재판 상세를 엶
 // 실제 API·DB로 바꿀 때는 이 형식의 배열만 넘기면 됩니다(timeline.js의 toItems가 지금 데이터 → 이 형식).
 // 기능별로 나눔: Dates(날짜) · Group(정렬·연월 묶기) · Render(그리기) · Scroll(이동·스크롤 연동·지연 불러오기) · 필터(state.filter)
 const VTimeline = (() => {
@@ -30,7 +30,7 @@ const VTimeline = (() => {
 
   // ── Group: 정렬(날짜 내림차순) · 날짜별 · 연월별 묶기 ──
   const Group = {
-    sortDesc: items => [...items].sort((a, b) => b.date.localeCompare(a.date) || (b.order ?? 0) - (a.order ?? 0)), // 같은 날은 늦은 시각이 위(위가 미래)
+    sortDesc: items => [...items].sort((a, b) => b.date.localeCompare(a.date) || String(b.time || '').localeCompare(String(a.time || ''))),
     byDate(items) {
       const map = new Map();
       items.forEach(it => { if (!map.has(it.date)) map.set(it.date, []); map.get(it.date).push(it); });
@@ -51,7 +51,7 @@ const VTimeline = (() => {
 
   // ── Render ──
   const linkHtml = l => l.id
-    ? `<button class="pill pill--person ${l.me ? 'is-me' : ''}" data-id="${esc(l.id)}"${l.caseId ? ` data-case-link="${esc(l.caseId)}"` : ''}${l.sr ? ' data-search-result' : ''}>${l.avatar || ''}${esc(l.label)}</button>`
+    ? `<button class="pill pill--person ${l.me ? 'is-me' : ''}" data-id="${esc(l.id)}"${l.caseId ? ` data-case-link="${esc(l.caseId)}"` : ''}${l.search ? ' data-search-result' : ''}>${l.avatar || ''}${esc(l.label)}</button>`
     : /^https?:/.test(l.href) ? `<a class="vtl-link" href="${esc(l.href)}" target="_blank" rel="noopener noreferrer">${esc(l.label)} ↗</a>` : `<a class="vtl-link" href="${esc(l.href)}">${esc(l.label)}</a>`;
   function cardHtml(it, status) {
     const badge = status === 'future' ? '<span class="vtl-badge vtl-badge--future">예정</span>' : status === 'today' ? '<span class="vtl-badge vtl-badge--today">오늘</span>' : '';

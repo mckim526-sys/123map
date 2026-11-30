@@ -17,7 +17,7 @@ const NightView = (() => {
   ].map(([id, name, sub, x, y, inset, cases]) => ({id, name, sub, x, y, inset, cases}));
   const P = Object.fromEntries(PLACES.map(p => [p.id, p]));
   // 이름표 위치: 가까운 점끼리 겹치지 않게 [x, y, 정렬]
-  const LABEL = {office: [-16, -14, 'end'], jcs: [16, 30, 'start'], burger: [0, 34, 'middle'], nec: [0, 38, 'middle'], dsc: [0, -24, 'middle']};
+  const LABEL = {residence: [-18, -14, 'end'], office: [-20, -30, 'end'], jcs: [16, 30, 'start'], burger: [0, 34, 'middle'], nec: [0, 38, 'middle'], dsc: [0, -24, 'middle']};
   // 본문은 요약문 또는 [주체·기록, 설명, 판결문 인용(선택)] 목록입니다.
   const EVENTS = [
     ['before', '2024.3.29쯤', 'safehouse', '삼청동 안가 회동', [
@@ -181,6 +181,17 @@ const NightView = (() => {
     return start + PHASE_W[e.phase] * (k + .5) / list.length;
   };
 
+  // 시간 막대 눈금 (사내판): 밤 장면에서 시(hour)가 바뀌는 첫 장면 자리에 '23시' 같은 글자
+  function hourTicks() {
+    const out = []; let prev = null;
+    EVENTS.filter(e => e.phase === 'night' && /^\d\d:\d\d$/.test(e.time)).forEach(e => {
+      const h = +e.time.slice(0, 2);
+      if (h !== prev) out.push([evX(e), h]);
+      prev = h;
+    });
+    return out;
+  }
+
   function build() {
     pane.innerHTML = `
       <div class="nm">
@@ -203,7 +214,7 @@ const NightView = (() => {
         </figure>
         <section class="nm-scene">
           <div aria-live="polite">
-            <p class="nm-date" id="nmDate"></p>
+            <p class="nm-date"><span id="nmDate"></span><span class="nm-step" id="nmStep"></span></p>
             <p class="nm-clock" id="nmClock"></p>
             <h3 class="nm-place-name" id="nmPlace"></h3>
             <h4 class="nm-headline" id="nmHeadline"></h4>
@@ -222,7 +233,8 @@ const NightView = (() => {
           <div class="nm-track__rail">
             ${Object.keys(PHASE).map(ph => `<span class="nm-track__seg nm-track__seg--${ph}" style="width:${PHASE_W[ph]}%"><i>${PHASE[ph]}</i></span>`).join('')}
             <span class="nm-track__fill" id="nmFill"></span>
-            ${EVENTS.map(e => `<button class="nm-track__dot${evX(e) < 8 ? ' is-start' : evX(e) > 92 ? ' is-end' : ''}" data-ev="${e.i}" style="left:${evX(e).toFixed(2)}%" aria-label="${esc(e.time)} · ${esc(P[e.place].name)}"><span>${esc(e.time)}</span></button>`).join('')}
+            ${EVENTS.map(e => `<button class="nm-track__dot${evX(e) < 8 ? ' is-start' : evX(e) > 92 ? ' is-end' : ''}" data-ev="${e.i}" style="left:${evX(e).toFixed(2)}%" aria-label="${esc(e.time)} · ${esc(P[e.place].name)}"><span>${esc(e.time)}<em> · ${esc(P[e.place].name)}</em></span></button>`).join('')}
+            ${hourTicks().map(([x, h], k, all) => `<i class="nm-track__tick${all[k + 1] && all[k + 1][0] - x < 7 ? ' is-tight' : ''}${x > 95 ? ' is-end' : ''}" style="left:${x.toFixed(2)}%" aria-hidden="true">${h}시</i>`).join('')}
           </div>
         </div>
       </div>`;
@@ -252,9 +264,10 @@ const NightView = (() => {
       const n = trialSize(p, r);
       return `<button class="nm-case" data-id="${esc(pid)}" data-case-link="${esc(cid)}">${avatar(p, 'ava--sm')}<b>${esc(r.label)}</b><small>${esc(p.name)}${n > 1 ? ` 외 ${n - 1}` : ''}</small></button>`;
     }).filter(Boolean);
-    const shown = showAllCases ? chips : chips.slice(0, 3);
+    const MAX = isMobile() ? 3 : 6; // 사내판: 넓은 화면은 6개까지 바로
+    const shown = showAllCases ? chips : chips.slice(0, MAX);
     return `<p class="nm-cases__title">여기서 이어지는 재판 기록 ${chips.length}개</p><div class="nm-cases__list">${shown.join('')}</div>
-      ${chips.length > 3 ? `<button class="nm-more" data-more>${showAllCases ? '접기' : `${chips.length - 3}개 더 보기`}</button>` : ''}`;
+      ${chips.length > MAX ? `<button class="nm-more" data-more>${showAllCases ? '접기' : `${chips.length - MAX}개 더 보기`}</button>` : ''}`;
   }
 
   function eventBody({body}) {
@@ -332,6 +345,7 @@ const NightView = (() => {
     $('#nmPrev').disabled = idx === 0;
     $('#nmNext').disabled = idx === EVENTS.length - 1;
     $('#nmDate').textContent = e.phase === 'night' ? (/^0[0-5]|해제/.test(e.time) ? '2024년 12월 4일 수요일 새벽' : '2024년 12월 3일 화요일 밤') : '계엄 이전';
+    $('#nmStep').textContent = `${idx + 1} / ${EVENTS.length}`;
     $('#nmPlace').textContent = place.name;
     const headline = $('#nmHeadline');
     headline.hidden = !!focusPlace;
@@ -350,11 +364,14 @@ const NightView = (() => {
     $$('.nm-pin', pane).forEach(g => {
       const id = g.dataset.place, seen = EVENTS.slice(0, idx + 1).some(v => v.place === id);
       g.classList.toggle('is-active', id === e.place); g.classList.toggle('is-seen', seen && id !== e.place);
+      g.querySelector('.sub').textContent = id === e.place ? e.title : P[id].sub;
     });
     $$('.nm-track__dot', pane).forEach(b => { const n = +b.dataset.ev; b.classList.toggle('is-active', n === idx); b.classList.toggle('is-past', n < idx); b.setAttribute('aria-pressed', n === idx); });
     $('#nmFill').style.width = evX(e).toFixed(2) + '%';
     const night = EVENTS.filter(v => v.phase === 'night' && v.i <= idx).map(v => pos(P[v.place]));
-    $('#nmTrail').innerHTML = e.phase === 'night' && night.length > 1 ? `<polyline class="nm-trail" points="${night.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join(' ')}"/>` : '';
+    const pts = ps => ps.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join(' ');
+    $('#nmTrail').innerHTML = e.phase === 'night' && night.length > 1
+      ? `${night.length > 2 ? `<polyline class="nm-trail nm-trail--past" points="${pts(night.slice(0, -1))}"/>` : ''}<polyline class="nm-trail" points="${pts(night.slice(-2))}"/>` : '';
   }
 
   function stop() {

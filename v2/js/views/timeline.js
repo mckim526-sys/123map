@@ -126,9 +126,20 @@ const TimelineView = (() => {
     </article>`;
   };
 
-  // 보기: 달력(기본) · 타임라인(세로형, vtimeline.js). 달력은 한 달씩, 날짜를 누르면 그날 일정만 아래에 모아 봄
-  // 종류 필터(달력·타임라인 공통): 모든 종류 · 판결·선고 · 공판·절차 (2026-11-30, MBC 판에서 옮김 — '목록' 보기는 세로형 타임라인과 같은 내용이라 뺌)
-  const cal = { mode: 'cal', kind: 'all', month: null, day: null, selId: null, query: '', agency: null };
+  // 월별로 묶어 머리글(고정)을 붙임
+  function byMonth(events) {
+    const months = new Map();
+    events.forEach(e => {
+      const m = e.ymd.slice(0, 4) + '년 ' + Number(e.ymd.slice(5, 7)) + '월';
+      if (!months.has(m)) months.set(m, []);
+      months.get(m).push(e);
+    });
+    return [...months].map(([m, list]) =>
+      `<h4 class="tl-month">${esc(m)}<small>${list.length}건</small></h4>${list.map(card).join('')}`).join('');
+  }
+
+  // 보기: 달력(기본) · 목록. 달력은 한 달씩, 날짜를 누르면 그날 일정만 아래에 모아 봄
+  const cal = { kind: 'all', mode: 'line', month: null, day: null, selId: null, query: '', agency: null }; // 사내판: 기본 보기는 세로형 타임라인, kind = 종류 필터(달력·타임라인 공통)
   const monthName = ym => `${ym.slice(0, 4)}년 ${Number(ym.slice(5, 7))}월`;
   let lastEvents = [];
 
@@ -140,12 +151,6 @@ const TimelineView = (() => {
       return (up || my.sort(recent)[0]).ymd.slice(0, 7);
     }
     return months.includes(now) ? now : (months.find(m => m >= now) || months[months.length - 1] || now);
-  }
-
-  // 달력 칸에 붙이는 짧은 종류: 예정이면 선고·결심·공판·준비, 지난 일이면 결과(유죄·무죄·확정 등)
-  function shortKind(text, k) {
-    if (k === 'upcoming' || k === 'other') return /선고/.test(text) && k === 'upcoming' ? '선고' : /결심/.test(text) ? '결심' : /준비/.test(text) ? '준비' : '공판';
-    return kindLabel(k, text);
   }
 
   function calendarHtml(events, modes = '') {
@@ -174,7 +179,7 @@ const TimelineView = (() => {
       const show = short ? (list.length > 2 ? 1 : list.length) : Math.min(3, list.length);
       const evs = list.slice(0, show).map(e => { const text = eventText(e), k = kind(text, e.upcoming), n = personCount(e);
         const who = e.caseOnly ? e.label : `${e.people[0].p.name}${n > 1 ? ` 외 ${n - 1}명` : ''}`;
-        return `<span class="cal-ev cal-ev--${k} ${mine(e) ? 'is-mine' : ''}" title="${esc([who, e.time.label, text].filter(Boolean).join(' · '))}"><i class="cal-dot cal-dot--${k}"></i><b>${esc(who)}</b><em class="cal-ev__k cal-ev__k--${k}">${esc(shortKind(text, k))}</em><span class="cal-ev__t"> ${esc(text)}</span></span>`; }).join('');
+        return `<span class="cal-ev cal-ev--${k} ${mine(e) ? 'is-mine' : ''}" title="${esc([who, e.time.label, text].filter(Boolean).join(' · '))}"><i class="cal-dot cal-dot--${k}"></i><b>${esc(who)}</b><span class="cal-ev__t"> ${esc(text)}</span></span>`; }).join('');
       const dots = list.slice(0, 4).map(e => `<i class="cal-dot cal-dot--${kind(eventText(e), e.upcoming)}"></i>`).join('');
       cells.push(`<button class="cal-cell ${list.length ? 'has-ev' : ''} ${list.some(mine) ? 'is-mine' : ''} ${ymd === today ? 'is-today' : ''} ${ymd === cal.day ? 'is-active' : ''} ${wd === 0 ? 'is-sun' : ''}"
         data-tl-day="${ymd}" ${list.length ? '' : 'disabled'} aria-pressed="${ymd === cal.day}" aria-label="${m}월 ${d}일 ${list.length ? `재판 일정 ${list.length}건` : '일정 없음'}">
@@ -203,58 +208,71 @@ const TimelineView = (() => {
       </div>
       <div class="cal-months chips" aria-label="일정이 있는 달">${years.map(yr => `<span class="cal-year">${yr}</span>${months.filter(x => x.startsWith(yr)).map(x =>
         `<button data-tl-month="${x}" class="${x === cal.month ? 'is-active' : ''}">${Number(x.slice(5))}월</button>`).join('')}`).join('')}</div>
-      <p class="cal-legend"><span class="kind kind--guilty">유죄</span><span class="kind kind--mixed">일부 유죄</span><span class="kind kind--acquit">무죄·공소기각</span><span class="kind kind--final">확정</span><span class="kind kind--upcoming">예정</span><span class="cal-legend__note">칸 안 글자: 선고·공판 등 일정 종류</span></p>
       <div class="cal-grid" role="group" aria-label="${monthName(cal.month)} 달력">${[...WEEK].map((w, k) => `<span class="cal-wd ${k === 0 ? 'is-sun' : ''}">${w}</span>`).join('')}${cells.join('')}</div>
+      <p class="cal-legend"><span class="kind kind--guilty">유죄</span><span class="kind kind--mixed">일부 유죄</span><span class="kind kind--acquit">무죄·공소기각</span><span class="kind kind--final">확정</span><span class="kind kind--upcoming">예정</span></p>
       <h3 class="section-title tl-section cal-day-head" id="tl-day">${dayOn ? `${Number(cal.day.slice(5, 7))}월 ${Number(cal.day.slice(8))}일` : thisMonth ? `${Number(cal.month.slice(5))}월 · 오늘부터` : `${Number(cal.month.slice(5))}월 전체`}<small>${thisMonth ? `${ahead.length}건 · 이 달 ${shown.length}건` : `${shown.length}건`}${dayOn ? ' · <button class="link-btn" data-tl-day="">이 달 전체 보기</button>' : ''}</small></h3>
       ${!shown.length && !spill.length ? `<p class="empty">${cal.query ? '이 달에는 검색 조건에 맞는 재판 일정이 없습니다.' : '이 달에는 기록된 재판 일정이 없습니다.'}</p>`
         : thisMonth ? `${ahead.length ? ahead.map(card).join('') : '<p class="empty">이 달에 남은 재판 일정이 없습니다.</p>'}${spillHead}${behind.length ? `<h4 class="tl-month">이 달 지난 일정<small>${behind.length}건 · 최근 순</small></h4>${behind.map(card).join('')}` : ''}`
         : shown.map(card).join('')}`;
   }
 
-  // 세로형 타임라인(vtimeline.js)에 넘길 항목: 같은 날·같은 재판부·같은 사건 선고는 카드 하나, 피고인은 링크(누르면 재판 상세)
+  function listHtml(events) {
+    const upcoming = events.filter(e => e.upcoming).sort(ascending);
+    const past = events.filter(e => !e.upcoming).sort(recent);
+    return `
+      <div class="tl-summary">
+        ${upcoming.length ? `<button data-tl-jump="upcoming">다가오는 일정<b>${upcoming.length}</b></button>` : ''}
+        <button data-tl-jump="past">지난 재판 기록<b>${past.length}</b></button>
+        ${cal.query ? '' : '<button data-tl-jump="night">시작점 · 2024.12.3 밤</button>'}
+      </div>
+      ${upcoming.length ? `<h3 class="section-title tl-section" id="tl-upcoming">다가오는 일정<small>가까운 날짜순</small></h3>${byMonth(upcoming)}` : ''}
+      <h3 class="section-title tl-section" id="tl-past">지난 재판 기록<small>최근 날짜순</small></h3>
+      ${past.length ? byMonth(past) : '<p class="empty">이 조건에 해당하는 선고 기록이 없습니다.</p>'}`;
+  }
+
+  // ── 사내판: 세로형 타임라인(vtimeline.js) ──
+  // 같은 날·같은 재판부·같은 사건 선고는 카드 하나, 피고인은 링크(누르면 재판 상세)
   function toItems(events) {
     return events.map((e, i) => {
       const text = eventText(e), k = kind(text, e.upcoming);
-      const court = [dropMemo(e.court), e.court.includes(e.time.label) ? '' : e.time.label].filter(Boolean).join(' · ');
       return {
-        id: `${e.ymd}|${i}`, date: e.ymd, order: e.time.order,
-        title: `${e.stage} ${text}`, detail: [e.label, e.agency].filter(Boolean).join(' · '), meta: court,
+        id: `${e.ymd}|${i}`, date: e.ymd, time: e.time.label,
+        title: `${e.stage} ${text}`, detail: `${e.label} · ${e.agency}`, meta: dropMemo(e.court),
         type: kindLabel(k, text), kind: k, mine: mine(e),
         note: e.caseOnly ? '사건 기일 · 출석 대상 미확인' : '',
-        links: e.caseOnly ? [] : e.people.map(v => ({
-          label: v.p.name + (e.merged && !v.main ? ` · ${v.label}` : '') + (e.merged && !e.upcoming ? ` · ${tlText(v.text)}` : ''),
-          id: v.p.id, caseId: v.caseId, me: sel?.id === v.p.id, sr: !!cal.query, avatar: avatar(v.p, 'ava--sm'),
-        })),
+        links: e.caseOnly ? [] : e.people.map(v => ({ label: v.p.name + (e.merged && !v.main ? ` · ${v.label}` : ''), id: v.p.id, caseId: v.caseId, me: sel?.id === v.p.id, search: !!cal.query, avatar: avatar(v.p, 'ava--sm') })),
       };
     });
   }
-  // 판결·선고 = 법원 판단(유죄·무죄·확정·공소기각·파기환송 등) + 앞으로 잡힌 선고 / 공판·절차 = 그 밖(공판·결심·준비기일 등)
+  // 종류 필터: 판결·선고 = 법원 판단(유죄·무죄·확정·공소기각·파기환송 등) + 앞으로 잡힌 선고 / 공판·절차 = 그 밖
   const VERDICT_KINDS = ['acquit', 'final', 'guilty', 'mixed', 'remand'];
   const isVerdictEv = e => { const t = eventText(e), k = kind(t, e.upcoming); return VERDICT_KINDS.includes(k) || (k === 'upcoming' && /선고/.test(t)); };
   const kindPass = e => cal.kind === 'all' || (cal.kind === 'verdict' ? isVerdictEv(e) : !isVerdictEv(e));
   const shownEvents = () => lastEvents.filter(kindPass);
-  const kindNav = () => `<nav class="segmented segmented--sm tl-kind" aria-label="일정 종류">${[['all', '모든 종류', lastEvents.length], ['verdict', '판결·선고', lastEvents.filter(isVerdictEv).length], ['proc', '공판·절차', lastEvents.filter(e => !isVerdictEv(e)).length]].map(([k, t, n]) =>
-    `<button data-tl-kind="${k}" class="${cal.kind === k ? 'is-active' : ''}" aria-pressed="${cal.kind === k}"${k === 'verdict' ? ' title="법원 판단(유죄·무죄·확정 등)과 앞으로 잡힌 선고"' : k === 'proc' ? ' title="공판·결심·준비기일 등 절차"' : ''}>${t} <small>${n}</small></button>`).join('')}</nav>`;
+  const modesHtml = () => `
+      <div class="tl-modes"><nav class="segmented segmented--sm" aria-label="타임라인 보기">
+        <button data-tl-mode="line" class="${cal.mode === 'line' ? 'is-active' : ''}" aria-pressed="${cal.mode === 'line'}">타임라인</button>
+        <button data-tl-mode="cal" class="${cal.mode === 'cal' ? 'is-active' : ''}" aria-pressed="${cal.mode === 'cal'}">달력</button></nav>
+        <nav class="segmented segmented--sm tl-kind" aria-label="일정 종류">${[['all', '모든 종류', lastEvents.length], ['verdict', '판결·선고', lastEvents.filter(isVerdictEv).length], ['proc', '공판·절차', lastEvents.filter(e => !isVerdictEv(e)).length]].map(([k, t, n]) =>
+          `<button data-tl-kind="${k}" class="${cal.kind === k ? 'is-active' : ''}" aria-pressed="${cal.kind === k}"${k === 'verdict' ? ' title="법원 판단(유죄·무죄·확정 등)과 앞으로 잡힌 선고"' : k === 'proc' ? ' title="공판·결심·준비기일 등 절차"' : ''}>${t} <small>${n}</small></button>`).join('')}</nav></div>`;
+  function paintLine(pane) {
+    pane.innerHTML = `<div class="vtl" id="vtl"></div>`;
+    VTimeline.mount($('#vtl', pane), toItems(shownEvents()), { sig: `${cal.agency}|${cal.query}|${lastEvents.length}|${cal.kind}`, lead: modesHtml() });
+  }
 
   function paint() {
     const pane = $('#timelinePane');
-    // 달력·타임라인 전환: 달력에서는 달 이동 줄 오른쪽에 붙여 달력이 한 줄 더 위에서 시작하게
-    const modes = `<nav class="segmented segmented--sm tl-switch" aria-label="타임라인 보기">
-        <button data-tl-mode="cal" class="${cal.mode === 'cal' ? 'is-active' : ''}" aria-pressed="${cal.mode === 'cal'}">달력</button>
-        <button data-tl-mode="line" class="${cal.mode === 'line' ? 'is-active' : ''}" aria-pressed="${cal.mode === 'line'}">타임라인</button></nav>`;
     pane.classList.toggle('is-cal', cal.mode === 'cal');
     pane.classList.toggle('is-vtl', cal.mode === 'line');
+    const modeBar = modesHtml();
     if (cal.query && !lastEvents.length) {
-      pane.innerHTML = `<div class="tl-modes">${modes}</div><p class="empty">검색 조건에 맞는 재판 일정이 없습니다.</p>`;
+      pane.classList.remove('is-vtl');
+      pane.innerHTML = `${modeBar}<p class="empty">검색 조건에 맞는 재판 일정이 없습니다.</p>`;
       return;
     }
-    if (cal.mode === 'line') { // 세로형: 위가 미래, 가운데 TODAY, 아래가 지난 기록 (스크롤은 타임라인 칸 안에서만)
-      pane.innerHTML = '<div class="vtl" id="vtl"></div>';
-      VTimeline.mount($('#vtl', pane), toItems(shownEvents()), { sig: `${cal.agency}|${cal.query}|${lastEvents.length}|${cal.kind}`, lead: `<div class="tl-modes">${modes}${kindNav()}</div>` });
-      return;
-    }
+    if (cal.mode === 'line') return paintLine(pane);
     pane.innerHTML = `
-      ${calendarHtml(shownEvents(), modes + kindNav())}
+      ${modeBar}${cal.mode === 'list' ? listHtml(shownEvents()) : calendarHtml(shownEvents())}
       ${cal.query ? '' : `<details class="tl-night" id="tl-night"><summary>시작점 · 2024년 12월 3일 밤</summary>
         <ol>${NIGHT.map(([t, d]) => `<li><time>${esc(t)}</time>${esc(d)}</li>`).join('')}</ol>
       </details>`}`;
@@ -299,15 +317,23 @@ const TimelineView = (() => {
     }
   });
 
-  // 타임라인 탭으로 들어오면 늘 달력을 맨 위에서 보여 줌 (인물을 골랐으면 그 사람 일정이 있는 달, 그 날짜가 표시됨)
+  $('#timelinePane').addEventListener('click', e => {
+    const b = e.target.closest('[data-tl-jump]');
+    if (!b) return;
+    const t = $('#tl-' + b.dataset.tlJump);
+    if (t.tagName === 'DETAILS') t.open = true;
+    const pane = $('#timelinePane'); // 타임라인 영역 안에서만 스크롤
+    pane.scrollTo({ top: t.getBoundingClientRect().top - pane.getBoundingClientRect().top + pane.scrollTop - 8, behavior: reducedMotion() ? 'auto' : 'smooth' });
+  });
+
+  // 타임라인 탭으로 들어오면 보던 보기(기본: 세로형 타임라인)를 맨 위에서 보여 줌 (사내판)
   function focusCalendar() {
     const pane = $('#timelinePane');
-    if (cal.mode !== 'cal') { cal.mode = 'cal'; paint(); }
     pane.scrollTop = 0;
   }
 
   // 전체 기간에서 현재 검색·특검 조건에 맞는 일정 수 (카드 제목 배지용)
   let shownCount = 0;
-  // collect·kind·kindLabel·tlText: 지금 재판(now.js)이 같은 일정 계산을 씀 · items: 세로형 타임라인 항목(검사용)
-  return { render, count: () => shownCount, focusCalendar, mode: () => cal.mode, collect, kind, kindLabel, tlText, eventText, items: () => toItems(shownEvents()) };
+  // collect·kind·kindLabel·tlText: 지금 재판(now.js)이 같은 일정 계산을 씀 (사내판 추가)
+  return { render, count: () => shownCount, focusCalendar, mode: () => cal.mode, collect, kind, kindLabel, tlText };
 })();
