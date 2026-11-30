@@ -2,6 +2,10 @@
 // 흐름: 인물 → 사건 선택 → 사건 요약(상태 + 심급별 결과 타임라인) → 혐의별 판단(접기) → 연결된 인물 → 관련 보도
 const DetailView = (() => {
   const panel = $('#detail');
+  // 넓은 화면(1101px 이상, 상세가 화면 반): 혐의별 판단을 1심·2심·대법원 표로 바로 · 사건 4건 이상은 한 줄로 접음 (2026-11-30, MBC 판 상세 형식)
+  const mq = q => typeof matchMedia === 'function' && matchMedia(q).matches; // (회귀 검사처럼 화면이 없는 곳에서는 좁은 화면 형식)
+  const wide = () => mq('(min-width: 1101px)');
+  let pickerOpen = false, othersOpen = false, lastPerson = null;
 
   const section = (title, aside = '', id = '') =>
     `<h3 class="section-title"${id ? ` data-sec="${id}"` : ''}>${title}${aside ? `<small>${aside}</small>` : ''}</h3>`;
@@ -294,19 +298,28 @@ const DetailView = (() => {
       .filter(([, rs]) => rs.length);
     const due = dueOf(person);
     // 휴대폰은 칩을 한 줄 가로 스크롤로(.case-scroll) → 반 높이 시트에서도 사건 칩 아래 재판 내용이 보이게
-    const tabs = person.records.length < 2 ? '' : `
-      <section class="case-picker" aria-label="사건 선택">
-        <p class="field-label">사건 ${person.records.length}건</p>
-        <div class="case-scroll">${byAgency.map(([a, rs]) => `
+    const groups = `<div class="case-scroll">${byAgency.map(([a, rs]) => `
           <div class="case-group">
             <span class="case-group__label">${esc(a)}</span>
             <div class="case-tabs" role="tablist" aria-label="${esc(a)} 사건">${rs.map(r =>
               `<button role="tab" aria-selected="${r.id === record.id}" data-case="${esc(r.id)}" class="${r.id === record.id ? 'is-active' : ''}">${esc(r.label)}${due[r.id] ? ` <small class="case-tabs__due">${esc(due[r.id])}</small>` : ''}</button>`).join('')}</div>
-          </div>`).join('')}</div>
+          </div>`).join('')}</div>`;
+    // 데스크톱에서 사건 4건 이상: '사건 N건 · 지금 보는 사건 · 다른 사건 보기 ▾' 한 줄로 접음 (같은 사람의 다른 사건을 골라도 펼친 채)
+    const fold = mq('(min-width: 761px)') && person.records.length >= 4;
+    const tabs = person.records.length < 2 ? '' : fold ? `
+      <details class="case-picker case-picker--fold"${pickerOpen ? ' open' : ''}>
+        <summary class="case-picker__sum"><span class="field-label">사건 ${person.records.length}건</span><b>${esc(record.label)}</b><span class="case-picker__more">다른 사건 보기</span></summary>
+        <div class="case-picker__body">${groups}</div>
+      </details>` : `
+      <section class="case-picker" aria-label="사건 선택">
+        <p class="field-label">사건 ${person.records.length}건</p>
+        ${groups}
       </section>`;
 
     // 누르면 그 사람 중심으로 관계도가 바뀌고, 상세에는 그 사람의 같은 사건 기록(지금 보는 재판 → 칩에 적힌 사건 순)이 열림
-    const people = related.map(v => {
+    // '이 재판 피고인' 표에 나온 사람(같은 재판·같은 사건 별도 재판)은 빼고, 나머지는 '그 밖에 연결된 인물'로 접어 둠 (2026-11-30)
+    const inTable = new Set([...Model.trialmates(person, record), ...Model.separateTrial(person, record)]);
+    const people = related.filter(v => !inTable.has(v.id)).map(v => {
       const co = Model.triedTogether(person, v, agency);
       const link = Model.linkCases(person, v, agency)[0];
       const rec = Model.sameTrialRec(person, record, v) || link?.records.find(x => x.person.id === v.id)?.record;
@@ -328,14 +341,21 @@ const DetailView = (() => {
         </div>
         ${verdictTimeline(record)}
         ${(record.next || []).map((n, k) => additionalSchedule(n, isRemanded(record) && k === (record.next || []).findIndex(x => /환송/.test((x[3] || '') + (x[0] || ''))))).join('')}
-        <button class="btn btn--secondary btn--block" data-compare>재판부별 판단</button>
+        ${wide() ? '' : '<button class="btn btn--secondary btn--block" data-compare>재판부별 판단</button>'}
       </section>
       ${defendants(person, record)}
-      ${section('혐의별 판단', `${record.charges.length}건 · 눌러서 펼치기`, 'charges')}
-      <div class="stack">${chargeList(record)}</div>
+      ${wide() ? `${section('혐의별 판단', `${record.charges.length}건 · 1심·2심·대법원 나란히`, 'charges')}${compareTable(record)}`
+        : `${section('혐의별 판단', `${record.charges.length}건 · 눌러서 펼치기`, 'charges')}
+      <div class="stack">${chargeList(record)}</div>`}
       ${record.note ? `<p class="callout">${esc(record.note)}</p>` : ''}
       ${termBox(record)}
-      ${people.length ? `<div class="detail-people">${section('연결된 인물', `${people.length}명 · 누르면 그 사람 재판`, 'people') + expandableList(people, 7, '명', 'person-chips')}</div>` : ''}
+      ${people.length ? `<div class="detail-people" data-sec="people">
+        <details class="people-more"${othersOpen ? ' open' : ''}>
+          <summary class="people-more__sum"><b>그 밖에 연결된 인물</b><span class="people-more__n">${people.length}명</span><span class="caption">다른 사건의 공동 피고인 · 별도 재판 · 가족 등 관계 · 누르면 그 사람 재판</span><span class="people-more__go">펼치기</span></summary>
+          <div class="person-chips">${people.join('')}</div>
+        </details>
+        <p class="caption people-note">함께 기소·재판받거나 가족인 관계를 뜻하며, 공모나 유죄를 뜻하지 않습니다.</p>
+      </div>` : ''}
       ${section('관련 보도', `MBC · ${news.length}건`, 'news')}
       ${news.length ? expandableList(news.map(newsCard), 5, '건', 'news-list') : '<p class="caption">연결할 보도를 확인하고 있습니다.</p>'}
       <div class="detail__fineprint">
@@ -344,6 +364,10 @@ const DetailView = (() => {
   }
 
   function show(person, record, agency) {
+    // 같은 사람의 다른 사건을 고르면 펼쳐 둔 사건 목록·'그 밖에 연결된 인물'을 그대로 둠
+    pickerOpen = person.id === lastPerson && !!panel.querySelector('.case-picker--fold[open]');
+    othersOpen = person.id === lastPerson && !!panel.querySelector('.people-more[open]');
+    lastPerson = person.id;
     // 머리 줄은 닫기(×)만 — '재판 기록 · 이름', 공유, '판결·혐의·보도' 바로가기는 2026-11-29 사용자 요청으로 삭제
     //  (휴대폰은 위에 시트 손잡이가 있고, 닫기는 오른쪽 위에 떠 있어 스크롤해도 보임)
     panel.innerHTML = `
@@ -364,8 +388,8 @@ const DetailView = (() => {
     }
   }
 
-  // 나란히 비교: 혐의(행) × 심급(열) 표
-  function compare(person, record) {
+  // 나란히 비교: 혐의(행) × 심급(열) 표 (넓은 화면은 상세 안에 바로, 좁은 화면은 '재판부별 판단' 창)
+  function compareTable(record) {
     const stages = [0, 1, 2].map(i => record.stages[i] || ['', '', '']);
     const prog = Progress.of(record), finality = finalityNotice(stages, prog);
     const head = stages.map((s, i) => {
@@ -382,15 +406,18 @@ const DetailView = (() => {
           return `<td class="${pending ? 'is-pending' : 'is-' + rulingKind(rulingSummary(j))}" data-stage="${stageName(i + 1)}">${pending ? '—' : esc(j || '—')}</td>`;
         }).join('')}
       </tr>`).join('');
-    $('#compareEyebrow').textContent = `${person.name} · ${record.agency} · 재판부별 판단`;
-    $('#compareTitle').textContent = record.title;
-    $('#compareBody').innerHTML = `
+    return `
       <div class="compare-wrap">
         <table class="compare">
           <thead><tr><th scope="col">혐의</th>${head}</tr></thead>
           <tbody>${rows}</tbody>
         </table>
-      </div>
+      </div>`;
+  }
+  function compare(person, record) {
+    $('#compareEyebrow').textContent = `${person.name} · ${record.agency} · 재판부별 판단`;
+    $('#compareTitle').textContent = record.title;
+    $('#compareBody').innerHTML = `${compareTable(record)}
       ${record.note ? `<p class="callout">${esc(record.note)}</p>` : ''}`;
     $('#compareDialog').showModal();
   }

@@ -157,6 +157,8 @@ main.container { flex: 1; min-height: 0; width: 100%; }
 /* 5 ── 도구 막대 (위계 2) */
 .workspace { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); gap: var(--sp-5); height: 100%; padding-block: var(--sp-4); }
 body.has-detail .workspace { grid-template-columns: minmax(0, 1fr) var(--panel-w); }
+/* 데스크톱·태블릿은 왼쪽 판과 재판 상세를 반반(5:5)으로 (2026-11-30 사용자 요청 · MBC 판은 상세 ≈62%) — 휴대폰은 아래 시트 */
+@media (min-width: 761px) { body.has-detail .workspace { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
 .board { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
 .toolbar { flex: none; display: flex; flex-direction: column; gap: var(--sp-3); margin-bottom: var(--sp-3); }
 .toolbar__row { display: flex; align-items: center; gap: var(--sp-3); }
@@ -676,6 +678,38 @@ body.has-detail .detail {
 .detail__close { position: absolute; top: var(--sp-3); right: var(--sp-3); box-shadow: 0 0 0 4px var(--bg-page); }
 .detail__body .profile { padding-right: 44px; } /* 닫기 단추와 겹치지 않게 */
 .detail__body { padding: var(--sp-5) var(--sp-5) var(--sp-8); }
+/* 패널 안 글자 한 단계 크게(최소 13px, MBC 판 상세 형식) — 토큰을 이 영역에서만 바꿔 안쪽 모든 요소에 적용 */
+.detail__body { --fs-caption: 13px; --fs-label: 14px; --fs-body: 15px; --fs-subtitle: 16px; --fs-title: 20px; }
+@media (min-width: 761px) { .detail__body { padding-inline: var(--sp-6); } }
+/* 사건 4건 이상(데스크톱): '사건 N건 · 지금 보는 사건 · 다른 사건 보기 ▾' 한 줄로 접음 */
+details.case-picker--fold { display: block; border: 1px solid var(--border-default); border-radius: var(--r-md); background: var(--bg-page); }
+.case-picker__sum { display: flex; align-items: center; gap: var(--sp-2); min-height: 44px; padding: 0 var(--sp-4); cursor: pointer; list-style: none; }
+.case-picker__sum::-webkit-details-marker { display: none; }
+.case-picker__sum .field-label { margin: 0; flex: none; }
+.case-picker__sum b { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--fs-body); }
+.case-picker__more { flex: none; margin-left: auto; font-size: var(--fs-label); font-weight: var(--fw-bold); color: var(--text-accent); }
+.case-picker__more::after { content: ' ▾'; }
+.case-picker--fold[open] .case-picker__more::after { content: ' ▴'; }
+.case-picker--fold[open] .case-picker__more { color: var(--text-secondary); }
+.case-picker__sum:hover .case-picker__more { text-decoration: underline; }
+.case-picker__body { display: flex; flex-direction: column; gap: var(--sp-3); padding: var(--sp-3) var(--sp-4) var(--sp-4); border-top: 1px solid var(--border-default); }
+/* 그 밖에 연결된 인물: 접어 두고 펼치기 ('이 재판 피고인' 표에 나온 사람은 빼고) */
+.people-more { margin-top: var(--sp-6); border: 1px solid var(--border-default); border-radius: var(--r-md); background: var(--bg-page); }
+.people-more__sum { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--sp-1) var(--sp-2); padding: var(--sp-3) var(--sp-4); cursor: pointer; list-style: none; }
+.people-more__sum::-webkit-details-marker { display: none; }
+.people-more__sum b { font-size: var(--fs-subtitle); }
+.people-more__n { font-size: var(--fs-label); font-weight: var(--fw-bold); color: var(--text-secondary); }
+.people-more__sum .caption { flex-basis: 100%; order: 3; }
+.people-more__go { margin-left: auto; font-size: var(--fs-label); font-weight: var(--fw-bold); color: var(--text-accent); }
+.people-more__go::after { content: ' ▾'; }
+.people-more[open] .people-more__go { font-size: 0; color: var(--text-secondary); }
+.people-more[open] .people-more__go::before { content: '접기'; font-size: var(--fs-label); }
+.people-more[open] .people-more__go::after { content: ' ▴'; font-size: var(--fs-label); }
+.people-more__sum:hover .people-more__go { text-decoration: underline; }
+.people-more > .person-chips { padding: 0 var(--sp-4) var(--sp-4); }
+.people-note { margin-top: var(--sp-2); }
+/* 혐의별 판단 표를 상세 안에 바로(1101px 이상): 가로 스크롤 없이 패널 폭에 맞춤 */
+.detail .compare { min-width: 0; }
 .detail__fineprint { display: flex; flex-direction: column; gap: var(--sp-2); margin-top: var(--sp-8); padding-top: var(--sp-4); border-top: 1px solid var(--border-default); }
 
 .profile { display: flex; align-items: center; gap: var(--sp-4); margin-bottom: var(--sp-6); }
