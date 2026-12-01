@@ -1,6 +1,7 @@
 // Reader-facing record of what changed on the site. Add one plain-language line per published change
 // (newest first). The "recently checked trials" list below it is built automatically from lastChecked.
 const SITE_CHANGES = [
+  ['2026-12-01', '김기현·이선애의 항소심 첫 공판과 결심·선고 예정일, 심우정·전무곤의 1심 4차 공판을 반영했습니다.'],
   ['2026-11-30', '헌법재판관 임명 사건과 언론사 단전·단수 사건의 1심 선고, 통일교 정교유착 사건의 항소심 구형과 강호필·박재열의 첫 공판을 반영했습니다.'],
   ['2026-11-30', "화면 코드를 MBC 사내판과 같게 맞췄습니다: '지금 재판' 탭, 재판 목록 정렬·다음 일정·펼치기, 세로형 타임라인(기본)·달력과 종류 필터, 그날 밤 장면 설명·시간 눈금, 화면 반(5:5)으로 넓힌 재판 상세(혐의별 판단 표 바로 보기, 사건이 많으면 접기)."],
   ['2026-11-29', '인물 사진 전체를 출처 보도와 대조해, 다른 사람(압송하던 경찰관)으로 잘려 있던 이기훈 사진을 MBC 체포 보도(2025년 9월 10일) 사진으로 바꾸고, 본인 확인이 안 되는 황원진·박상현·김한정 사진은 빼고 이름으로 표시했습니다.'],
