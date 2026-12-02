@@ -20,11 +20,22 @@ const Dialogs = {
     });
     const items = [...byUrl.values()].map(s => ({ ...s, date: s.date.split('-').join('.') }))
       .sort((a, b) => (b.date || '0').localeCompare(a.date || '0') || a.title.localeCompare(b.title, 'ko'));
-    $('#sourceLinks').innerHTML = items.map(s => `
+    const articleLink = s => `
       <a href="${esc(s.url)}" target="_blank" rel="noopener">
         <time>${esc(s.date || '날짜 미상')}</time><span title="${esc(s.title)}">${esc(s.title)}</span><i aria-hidden="true">↗</i>
-      </a>`).join('');
-    $('#sourcesBtn').addEventListener('click', () => $('#sourcesDialog').showModal());
+      </a>`;
+    const limit = 10;
+    const rest = items.slice(limit);
+    $('#sourceLinks').innerHTML = items.slice(0, limit).map(articleLink).join('') + (rest.length ? `
+      <details class="source-more">
+        <summary><span class="source-more__show">나머지 ${rest.length}건 펼치기</span><span class="source-more__hide">보도 목록 접기</span></summary>
+        <div class="source-more__items">${rest.map(articleLink).join('')}</div>
+      </details>` : '');
+    $('#sourcesBtn').addEventListener('click', () => {
+      const more = $('#sourceLinks').querySelector('.source-more');
+      if (more) more.open = false;
+      $('#sourcesDialog').showModal();
+    });
     $$('[data-close]').forEach(b => b.addEventListener('click', () => b.closest('dialog').close()));
     // 바깥(배경) 클릭으로 닫기
     $$('dialog.modal').forEach(d => d.addEventListener('click', e => { if (e.target === d) d.close(); }));

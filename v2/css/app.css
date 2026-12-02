@@ -1868,3 +1868,12 @@ details.case-picker--fold { display: block; border: 1px solid var(--border-defau
   .nm-track__dot:not(.is-active) span { display: none; } /* 보이지 않는 말풍선이 화면 밖으로 삐져나가 가로 넘침을 만들지 않게 */
 }
 .nm-cases { margin-top: var(--sp-6); padding-top: 0; } /* 사내판: 이어지는 재판을 버튼 바로 아래로 (맨 아래로 밀려 가운데가 비지 않게) */
+
+/* 출처·보도: 최신 10건은 기본 표시, 나머지는 접어서 시작 */
+.source-more > summary { cursor: pointer; padding: var(--sp-4) 0; font-size: var(--fs-label); font-weight: var(--fw-bold); text-align: center; list-style: none; color: var(--text-secondary); }
+.source-more > summary::-webkit-details-marker { display: none; }
+.source-more > summary:hover { color: var(--text-accent); }
+.source-more > summary:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+.source-more > summary::after { content: ' ▾'; }
+.source-more[open] > summary::after { content: ' ▴'; }
+.source-more:not([open]) .source-more__hide, .source-more[open] .source-more__show { display: none; }
