@@ -93,8 +93,9 @@ const ListView = (() => {
       </div>`;
   }
 
-  // 결과 요약 줄: 대표 사건의 최근 판단으로 나눈 인원 · 누르면 그 사람만 (다시 누르면 전체) (2026-11-29)
-  //  · 서로 겹치지 않게 확정 → 선고 전 → 파기환송 → 무죄 → 유죄 순으로 하나에만 넣음 ('확정'은 유죄·무죄 확정 모두)
+  // 결과 요약 줄: 결과별로 그 결과인 사건이 하나라도 있는 사람 수 · 누르면 그 사람들의 그 결과 사건만 (다시 누르면 전체)
+  //  · 2026-12-02부터 사건 단위(사내판과 같게) — 한 사람이 여러 칸에 들어갈 수 있어 칩을 더하면 전체 인원보다 많음
+  //  · 사건 하나의 결과는 확정 → 선고 전 → 파기환송 → 무죄 → 유죄 순으로 하나만 ('확정'은 유죄·무죄 확정 모두)
   // 칩 순서: 확정 → 유죄 → 무죄 → 파기환송 → 선고 전 (2026-11-29 사용자 요청)
   const OUTCOMES = [['final', '확정'], ['guilty', '유죄 선고'], ['acquit', '무죄 선고'], ['remand', '파기환송'], ['pending', '선고 전']];
   function outcomeOf(rec) {
@@ -166,15 +167,19 @@ const ListView = (() => {
     const entries = searching ? [] : list.map(person => {
       const records = agency === 'all' ? person.records : person.records.filter(r => r.agency === agency);
       const use = records.length ? records : person.records;
-      return { person, records: use, kind: outcomeOf(repOf(use)) };
+      // 결과 거르기는 사건 단위(2026-12-02, 사내판과 같게) — 한 사람의 사건마다 결과를 매겨, 고른 결과의 사건만 그 사람 줄에 보임
+      // (전: 대표 사건 하나의 결과로 사람을 거르고 다른 사건은 결과와 상관없이 '외 N건'에 붙어, 유죄 선고에 확정 사건이 섞였음)
+      return { person, records: use, kinds: use.map(outcomeOf) };
     });
-    const count = k => entries.filter(x => x.kind === k).length;
+    const count = k => entries.filter(x => x.kinds.includes(k)).length; // 그 결과인 사건이 하나라도 있는 사람 (한 사람이 여러 칸에 들어갈 수 있음)
     if (outcome && !count(outcome)) outcome = ''; // 특검을 바꿔 그 갈래가 비면 전체로
     const pref = prefOf();
     const rows = searching ? search.entries.map(({ person, personMatch, records }) => personMatch
       ? row(person, records, sel, { searchResult: true, pref })
       : records.map(rec => row(person, [rec], sel, { searchResult: true, caseMatch: true })).join(''))
-      : sorted(entries.filter(x => !outcome || x.kind === outcome)).map(x => row(x.person, x.records, sel, { pref }));
+      : sorted(entries.filter(x => !outcome || x.kinds.includes(outcome))
+        .map(x => outcome ? { ...x, records: x.records.filter((r, i) => x.kinds[i] === outcome) } : x))
+        .map(x => row(x.person, x.records, sel, { pref }));
     const sum = searching || !entries.length ? '' : `<div class="list-sum" role="group" aria-label="최근 판단으로 거르기">
       ${OUTCOMES.filter(([k]) => count(k)).map(([k, label]) => `<button data-outcome="${k}" aria-pressed="${outcome === k}" class="${outcome === k ? 'is-active' : ''}">${label}<b>${count(k)}</b></button>`).join('')}
       ${outcome ? `<span class="list-sum__note">${count(outcome)}명 · 다시 누르면 전체 ${entries.length}명</span>` : ''}
