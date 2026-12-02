@@ -202,7 +202,7 @@ const EgoView = (() => {
       <button id="ego-tab-person" role="tab" data-ego-tab="person" aria-controls="ego-tab-panel" class="${tab === 'person' ? 'is-active' : ''}" aria-selected="${tab === 'person'}" tabindex="${tab === 'person' ? 0 : -1}">인물 중심</button>
       <button id="ego-tab-case" role="tab" data-ego-tab="case" aria-controls="ego-tab-panel" class="${tab === 'case' ? 'is-active' : ''}" aria-selected="${tab === 'case'}" tabindex="${tab === 'case' ? 0 : -1}">사건 중심</button></div>`;
     const searching = Boolean(search?.query);
-    const agencies = S.agency === 'all' ? [...Model.agencies, ...Model.otherAgencies] : [S.agency]; // '전체'는 특검이 아닌 기관(창원지검 등) 사건도
+    const agencies = Model.agencies.filter(a => S.agency === 'all' || a === S.agency);
     const groups = tab === 'case' ? caseGroups(list, agencies, searching ? search : null) : [];
     const body = tab === 'case' ? caseView(S, groups, agencies, searching) : searching ? searchView(S, search) : personView(S);
     pane.innerHTML = seg + `<div id="ego-tab-panel" class="ego-body" role="tabpanel" aria-labelledby="ego-tab-${tab}">${body}</div>`;

@@ -9,10 +9,8 @@ const path = require('node:path');
 const root = path.join(__dirname, '..');
 const ctx = {};
 vm.runInNewContext(fs.readFileSync(path.join(root, 'reader-data.js'), 'utf8')
-  + ';this.d={persons,agencies,relations,catalogSources,others:typeof otherAgencies!=="undefined"?otherAgencies:[]};', ctx);
-const { persons, agencies: specialCounsels, relations, catalogSources, others } = ctx.d;
-// 사건을 맡은 기관 = 네 특검 + 특검이 맡지 않은 관련 사건의 기관(otherAgencies, 예: 창원지검 · 2026-12-02)
-const agencies = [...specialCounsels, ...others];
+  + ';this.d={persons,agencies,relations,catalogSources};', ctx);
+const { persons, agencies, relations, catalogSources } = ctx.d;
 
 const isStr = v => typeof v === 'string';
 const isStrArr = v => Array.isArray(v) && v.every(isStr);
