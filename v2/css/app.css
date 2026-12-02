@@ -543,6 +543,9 @@ body.has-detail .workspace { grid-template-columns: minmax(0, 1fr) var(--panel-w
   background: var(--bg-page); font-size: var(--fs-label); color: var(--text-secondary); cursor: pointer; transition: all var(--motion);
 }
 .list-sum button b { font-variant-numeric: tabular-nums; color: var(--text-primary); }
+.list-sum__n { font-variant-numeric: tabular-nums; white-space: nowrap; } /* '41명 · 25건': 사람 수 + 재판 건수 (2026-12-03) */
+.list-sum__n i { font-style: normal; color: var(--text-tertiary); }
+.list-sum button.is-active .list-sum__n i { color: inherit; }
 .list-sum button:hover { border-color: var(--border-accent); color: var(--text-accent); }
 .list-sum button.is-active { background: var(--bg-accent); border-color: var(--border-accent); color: var(--text-accent); font-weight: var(--fw-bold); }
 .list-sum button.is-active b { color: var(--text-accent); }

@@ -99,6 +99,20 @@ test('list summary puts each person in exactly one outcome group', () => {
   for (const p of Model.people) assert.ok(kinds.has(ListView.outcomeOf(p.records.find(r => r.family === 'main') || p.records[0])), p.id);
 });
 
+test('list summary counts trials once per family alongside people (2026-12-03)', () => {
+  // 가짜 항목: 같은 family 공동피고인은 한 건, family 없이 같은 id를 쓰는 공동피고인도 한 건, 결과가 갈린 재판은 두 칸에
+  const e = (id, recs) => ({ person: { id }, records: recs.map(([rid, family]) => ({ id: rid, family })), kinds: recs.map(r => r[2]) });
+  const t = ListView.tally([
+    e('a', [['a-main', 'main', 'guilty'], ['a-solo', undefined, 'final']]),
+    e('b', [['b-main', 'main', 'guilty']]),
+    e('c', [['c-main', 'main', 'acquit'], ['shared', undefined, 'pending']]),
+    e('d', [['shared', undefined, 'pending']]),
+  ]);
+  assert.deepEqual(['guilty', 'acquit', 'final', 'pending'].map(k => [t.people(k), t.trials(k)]), [[2, 1], [1, 1], [1, 1], [2, 1]]);
+  assert.equal(t.trials('remand'), 0);
+  assert.equal(t.totalTrials, 3); // main · a-solo · shared
+});
+
 // 일정 점검(scripts/agenda.js · daily-check.js)은 고정된 가짜 데이터로 시험 — 실제 데이터에 밀린 확인 항목을
 // 정답으로 두면, 그 항목을 정상 반영하는 순간 검사가 실패해 매일 밤 '회귀 검사 실패' 이슈가 올라옴
 const FIXTURE = path.join(__dirname, 'fixtures', 'agenda-data.js');

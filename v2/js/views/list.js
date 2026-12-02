@@ -108,6 +108,18 @@ const ListView = (() => {
     return 'guilty';
   }
   const repOf = records => records.find(r => r.family === 'main') || records[0];
+  // 결과 칩의 사람 수 · 재판 건수(2026-12-03 사용자 요청 — 사람 수 옆에 재판 건수도)
+  //  · 재판 한 건 = 같은 family(공동피고인 묶음, 법원 사건번호·재판부 기준), family가 없으면 기록 id(공동피고인이 같은 id를 씀)
+  //  · 사람 수와 같은 규칙: 그 결과를 받은 피고인이 하나라도 있는 재판을 그 칸에 셈 — 피고인마다 결과가 다른 재판(예: 내란 본류 유죄·무죄)은 여러 칸에 들어감
+  const trialKey = rec => rec.family || rec.id;
+  function tally(entries) {
+    const people = {}, trials = {}, all = new Set();
+    for (const { records, kinds } of entries) {
+      new Set(kinds).forEach(k => { people[k] = (people[k] || 0) + 1; });
+      records.forEach((r, i) => { (trials[kinds[i]] = trials[kinds[i]] || new Set()).add(trialKey(r)); all.add(trialKey(r)); });
+    }
+    return { people: k => people[k] || 0, trials: k => (trials[k] ? trials[k].size : 0), totalTrials: all.size };
+  }
 
   // 정렬: 칼럼 머리를 누름. 한 번 = 기본 방향, 두 번 = 반대, 세 번 = 해제(수록순). 값이 없는 줄은 늘 맨 아래
   const COLS = [['name', '인물', 1, '이름순'], ['case', '사건', 1, '사건명순'], ['recent', '최근 판단', -1, '판단 날짜 최근순'], ['next', '다음 일정', 1, '다음 일정 가까운 순'], ['stage', '진행', -1, '진행 단계 높은 순']];
@@ -171,7 +183,7 @@ const ListView = (() => {
       // (전: 대표 사건 하나의 결과로 사람을 거르고 다른 사건은 결과와 상관없이 '외 N건'에 붙어, 유죄 선고에 확정 사건이 섞였음)
       return { person, records: use, kinds: use.map(outcomeOf) };
     });
-    const count = k => entries.filter(x => x.kinds.includes(k)).length; // 그 결과인 사건이 하나라도 있는 사람 (한 사람이 여러 칸에 들어갈 수 있음)
+    const t = tally(entries), count = t.people; // 그 결과인 사건이 하나라도 있는 사람 (한 사람이 여러 칸에 들어갈 수 있음) · t.trials: 같은 규칙의 재판 건수
     if (outcome && !count(outcome)) outcome = ''; // 특검을 바꿔 그 갈래가 비면 전체로
     const pref = prefOf();
     const rows = searching ? search.entries.map(({ person, personMatch, records }) => personMatch
@@ -181,8 +193,8 @@ const ListView = (() => {
         .map(x => outcome ? { ...x, records: x.records.filter((r, i) => x.kinds[i] === outcome) } : x))
         .map(x => row(x.person, x.records, sel, { pref }));
     const sum = searching || !entries.length ? '' : `<div class="list-sum" role="group" aria-label="최근 판단으로 거르기">
-      ${OUTCOMES.filter(([k]) => count(k)).map(([k, label]) => `<button data-outcome="${k}" aria-pressed="${outcome === k}" class="${outcome === k ? 'is-active' : ''}">${label}<b>${count(k)}</b></button>`).join('')}
-      ${outcome ? `<span class="list-sum__note">${count(outcome)}명 · 다시 누르면 전체 ${entries.length}명</span>` : ''}
+      ${OUTCOMES.filter(([k]) => count(k)).map(([k, label]) => `<button data-outcome="${k}" aria-pressed="${outcome === k}" class="${outcome === k ? 'is-active' : ''}" title="${label} ${count(k)}명 · 재판 ${t.trials(k)}건 (공동피고인 재판은 한 건)">${label}<span class="list-sum__n"><b>${count(k)}</b>명<i> · ${t.trials(k)}건</i></span></button>`).join('')}
+      ${outcome ? `<span class="list-sum__note">${count(outcome)}명 · ${t.trials(outcome)}건 · 다시 누르면 전체 ${entries.length}명 · ${t.totalTrials}건</span>` : ''}
       ${mobileSort()}
     </div>`;
     // 표 머리는 위에 고정 (칼럼 머리를 누르면 정렬)
@@ -192,5 +204,5 @@ const ListView = (() => {
   }
 
   // row · nextOf: 지금 재판(now.js)이 같은 줄을 씀 / toggle: 지금 재판의 '외 N건' 펼치기
-  return { render, outcomeOf, row, nextOf, toggle: id => (expanded.has(id) ? expanded.delete(id) : expanded.add(id)) };
+  return { render, outcomeOf, tally, row, nextOf, toggle: id => (expanded.has(id) ? expanded.delete(id) : expanded.add(id)) };
 })();
