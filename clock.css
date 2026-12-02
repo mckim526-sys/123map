@@ -376,3 +376,22 @@ body.picked .fig.on { order: -1; }
 }
 @media (max-width: 380px) { body.in-app .appbar__inner { gap: 4px; } body.in-app .appbar__nav a { font-size: 11px; } }
 @media (max-width: 340px) { body.in-app .appbar__inner { gap: 2px; padding-inline: 10px; } body.in-app .appbar__nav a { padding: 0 2px; } body.in-app .appbar__nav a[aria-current="page"] { padding: 0 4px; } }
+
+/* 처음 화면 제목 'MBC 12.3 재판지도'(2026-12-03 사용자 요청, clock.html data-title → elapsed-bar.js):
+   넓은 화면은 로고 오른쪽에 한 줄, 그 아래 흐른 시간 · 760px 이하는 로고 아래에 작게 ·
+   760px 이하에서 재판 지도를 열면 보기 탭 자리를 위해 로고만(흐른 시간과 같은 규칙) */
+.appbar__clock .brand-row { display: flex; align-items: center; gap: 8px; }
+.appbar__clock .brand-title { font-size: 17px; line-height: 20px; font-weight: var(--fw-heavy); letter-spacing: -.01em; color: var(--text-inverse); white-space: nowrap; }
+.appbar__nav a { white-space: nowrap; } /* 탭 글자가 세로로 쪼개지지 않게(761~900px에서 '지 금'처럼 보이던 문제) */
+@media (max-width: 760px) {
+  .appbar__clock .brand-row { flex-direction: column; align-items: flex-start; gap: 2px; }
+  .appbar__clock .brand-title { font-size: 11px; line-height: 13px; font-weight: var(--fw-bold); letter-spacing: -.02em; color: var(--gray-200); }
+  body.in-app .appbar__clock .brand-title { display: none; }
+}
+/* 761~960px(태블릿): 제목이 들어간 머리글에 탭 6개·검색·출처가 한 줄에 들어가게 휴대폰처럼 줄임 ('지금 재판' → '지금', 검색은 돋보기만, '출처·보도 ↗' → '출처') */
+@media (min-width: 761px) and (max-width: 960px) {
+  .appbar__nav .nav-post, .appbar__tools .long { display: none; }
+  .appbar__nav a, body.in-app:not(.clock-home) .appbar__nav a { padding: 0 var(--sp-2); }
+  .appbar__tools .appbar__search { display: inline-grid; place-items: center; width: var(--h-sm); padding: 0; }
+}
+@media (min-width: 421px) and (max-width: 440px) { .appbar__nav a { padding: 0 6px; } } /* 제목이 로고보다 넓어 421~424px에서 '그날 밤'이 4px 밀리던 것 */

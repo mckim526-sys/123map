@@ -1,6 +1,7 @@
 // Reader-facing record of what changed on the site. Add one plain-language line per published change
 // (newest first). The "recently checked trials" list below it is built automatically from lastChecked.
 const SITE_CHANGES = [
+  ['2026-12-03', "처음 화면 왼쪽 위에 'MBC 12.3 재판지도' 제목을 넣고, 김건희 '매관매직' 사건의 대법원 선고 시각을 오전 11시로 바로잡았습니다."],
   ['2026-12-02', '관저 이전 예산 전용 사건에서 김대기가 항소한 사실과 채 상병 수사 외압 사건의 12월 9일·11일 공판 일정을 반영했습니다.'],
   ['2026-12-02', "재판 목록 위 결과 칩(확정·유죄 선고·무죄 선고·파기환송·선고 전)을 사내판과 같게 사건 단위로 바꿨습니다. 그 결과인 사건이 하나라도 있는 사람을 세므로 한 사람이 여러 칸에 들어가고, 칩을 누르면 그 결과의 사건만 보입니다."],
   ['2026-12-02', '특검 사건이 아닌 창원 공천 사건(창원지검 기소·공소 유지)은 수록하지 않기로 해, 명태균의 해당 기록과 김영선·김태열을 뺐습니다. 명태균은 김건희 특검의 무상 여론조사 사건으로 그대로 나옵니다.'],

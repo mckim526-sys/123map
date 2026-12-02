@@ -26,7 +26,13 @@
 @media (prefers-reduced-motion: reduce) { .appbar__clock .brand-time.bt .bt-dot { animation: none; } }`;
     document.head.appendChild(css);
   }
-  els.forEach(el => { el.innerHTML = `<img class="brand-logo" src="${logo}" alt="MBC" width="118" height="34"><small class="brand-time bt"><i class="bt-dot" aria-hidden="true"></i>계엄 후<strong class="d"></strong><span class="bt-unit">일</span><em class="t"></em></small>`; });
+  // data-title이 있으면 로고 오른쪽에 제목(처음 화면 clock.html의 'MBC 12.3 재판지도', 2026-12-03 사용자 요청 · 놓는 자리는 clock.css)
+  els.forEach(el => {
+    const img = `<img class="brand-logo" src="${logo}" alt="MBC" width="118" height="34">`;
+    const title = el.dataset.title;
+    el.innerHTML = (title ? `<span class="brand-row">${img}<b class="brand-title"></b></span>` : img) + `<small class="brand-time bt"><i class="bt-dot" aria-hidden="true"></i>계엄 후<strong class="d"></strong><span class="bt-unit">일</span><em class="t"></em></small>`;
+    if (title) el.querySelector('.brand-title').textContent = title;
+  });
   function tick() {
     let s = Math.max(0, Math.floor((Date.now() - START) / 1000));
     const d = Math.floor(s / 86400); s %= 86400;
