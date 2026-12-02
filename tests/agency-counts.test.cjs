@@ -32,12 +32,16 @@ test('special-counsel chips match the announced number of indicted people', () =
 });
 
 test('people tried on other prosecutors’ indictments stay on the map', () => {
-  // 2026-12-02 숫자를 맞추려고 지웠다가 되살린 사람들: 지도·상세 주소는 남기고 칩 숫자에서만 뺌
-  for (const id of ['park-jh', 'p125', 'p126']) {
-    const p = Model.people.find(v => v.id === id);
-    assert.ok(p, `${id}가 데이터에 없음`);
-    assert.ok(p.records.some(r => r.indictedBy), `${p.name}: 다른 기관 기소 표시(indictedBy)가 없음`);
+  // 2026-12-02 숫자를 맞추려고 지웠다가 되살린 사람들: 지도·상세 주소는 남기고 특검 칩 숫자에서만 뺌
+  for (const id of ['park-jh', 'p125', 'p126']) assert.ok(Model.people.some(v => v.id === id), `${id}가 데이터에 없음`);
+  // 박정훈 항명 사건: 군검찰이 기소했지만 해병대 특검이 넘겨받은 재판 → 특검 아래 두되 기소 주체 표시
+  const park = Model.get('park-jh').records[0];
+  assert.equal(park.agency, '해병대 특검');
+  assert.equal(Model.byLabel(park), '군검찰 기소 · 특검이 넘겨받은 재판');
+  // 창원 공천 사건(명태균·김영선·김태열): 창원지검이 기소하고 공소를 유지 → 특검 사건이 아니므로 맡은 기관을 창원지검으로
+  for (const id of ['myung', 'p125', 'p126']) {
+    const r = Model.get(id).records.find(x => x.label === '창원 공천 사건');
+    assert.equal(r.agency, '창원지검', `${Model.get(id).name}: 창원 공천 사건이 특검 사건으로 표시됨`);
+    assert.ok(Model.otherAgencies.includes(r.agency) && !Model.agencies.includes(r.agency));
   }
-  assert.equal(Model.byLabel(Model.get('park-jh').records[0]), '군검찰 기소 · 특검이 넘겨받은 재판');
-  assert.equal(Model.byLabel(Model.get('p125').records[0]), '창원지검 기소 · 검찰이 공소 유지');
 });

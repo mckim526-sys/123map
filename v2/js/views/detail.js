@@ -293,7 +293,7 @@ const DetailView = (() => {
     const news = record.news || [];
 
     const byAgency = Model.agencies.map(a => [a, person.records.filter(r => r.agency === a)])
-      .concat([['기타', person.records.filter(r => !Model.agencies.includes(r.agency))]])
+      .concat([...new Set(person.records.map(r => r.agency).filter(a => !Model.agencies.includes(a)))].map(a => [a, person.records.filter(r => r.agency === a)])) // 특검이 아닌 기관(예: 창원지검)은 그 이름으로
       .filter(([, rs]) => rs.length);
     const due = dueOf(person);
     // 휴대폰은 칩을 한 줄 가로 스크롤로(.case-scroll) → 반 높이 시트에서도 사건 칩 아래 재판 내용이 보이게

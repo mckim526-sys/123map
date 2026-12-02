@@ -1,7 +1,9 @@
 // 데이터 모델: 인물·사건 사이의 관계를 '기록된 사실'로만 계산합니다.
 const Model = (() => {
-  /* global persons, agencies, relations, catalogSources */
+  /* global persons, agencies, relations, catalogSources, otherAgencies */
   const people = persons;
+  // 특검이 맡지 않은 관련 사건을 기소·공소 유지하는 기관(예: 창원지검) — 특검 칩에는 없고 '전체'에서만 보임 (2026-12-02)
+  const others = typeof otherAgencies !== 'undefined' ? otherAgencies : [];
   const byId = new Map(people.map(p => [p.id, p]));
   const ROOT_ID = 'yoon';
 
@@ -201,7 +203,7 @@ const Model = (() => {
   }
 
   return {
-    people, get, ROOT_ID, AGENCY_TOTALS, agencies, sources: catalogSources,
+    people, get, ROOT_ID, AGENCY_TOTALS, agencies, otherAgencies: others, sources: catalogSources,
     linkLabel, linkCases, triedTogether, trialmates, separateTrial, sameTrialRec, search, filterPeople, sharedCases, agencyRoot,
     byLabel, agencyCount,
   };
