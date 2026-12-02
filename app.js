@@ -13,12 +13,12 @@ function match(){const q=$('#search').value.trim();return persons.filter(p=>(fil
 // In an agency view, only that agency's cases may explain a line. relations[3] (optional) scopes a manual relation to one agency.
 function connection(a,b,agency=filter){const scope=agency&&agency!=='all'?agency:null;const inScope=c=>!scope||c.agency===scope;const ra=a.records.filter(inScope),rb=b.records.filter(inScope);const explicit=relations.find(r=>((r[0]===a.name&&r[1]===b.name)||(r[1]===a.name&&r[0]===b.name))&&(!scope||!r[3]||r[3]===scope));if(explicit)return explicit[2];const shared=ra.find(c=>(c.members||[]).includes(b.id))||rb.find(c=>(c.members||[]).includes(a.id));if(shared)return shared.label;const family=ra.find(c=>c.family&&rb.some(d=>d.family===c.family));if(family)return family.label;if((!scope||scope==='내란특검')&&['yoon','kim'].includes(a.id)&&['kim','noh','gun','cho','bong','mok','seung'].includes(b.id))return '내란 본류';return null}
 // Announced totals at each special counsel's final briefing; the site lists only defendants named in reporting.
-const AGENCY_TOTALS={'내란특검':[27,'출범 전 검찰·군검찰 기소 인물 포함 수록'],'김건희 특검':[76,'기소 연인원 · 중복 제외 66명(보도 기준)'],'해병대 특검':[33,'특검 출범 전 군검찰 기소 사건 포함 수록'],'종합특검':[58,'법인 포함 발표 인원']};
+const AGENCY_TOTALS={'내란특검':[27,'출범 전 검찰·군검찰 기소 인물 포함 수록'],'김건희 특검':[76,'기소 연인원 · 중복 제외 66명(보도 기준)'],'해병대 특검':[33,'박정훈 대령 제외'],'종합특검':[58,'법인 포함 발표 인원']};
 // Co-defendants: named together in one record, or in records grouped as the same trial (family).
 function coDefendant(a,b,agency=filter){if(a.id===b.id)return false;const scope=agency&&agency!=='all'?agency:null;const inScope=c=>!scope||c.agency===scope;const ra=a.records.filter(inScope),rb=b.records.filter(inScope);return ra.some(c=>(c.members||[]).includes(b.id))||rb.some(c=>(c.members||[]).includes(a.id))||ra.some(c=>c.family&&rb.some(d=>d.family===c.family))}
 // People in one trial: those named in the record, plus anyone whose record shares its trial group (family).
 function casePeople(p,c){const ids=new Set((c&&c.members)||[]);if(c&&c.family)persons.forEach(v=>{if(v.records.some(r=>r.family===c.family))ids.add(v.id)});ids.delete(p.id);return ids}
-function agencyRoot(){return filter==='김건희 특검'?'keon':filter==='해병대 특검'?'park-jh':'yoon'}
+function agencyRoot(){return filter==='김건희 특검'?'keon':filter==='해병대 특검'?'p102':'yoon'}
 function draw(){
 if(typeof closeRelationPopup==='function')closeRelationPopup();
 // Remember where each person was drawn so the next layout can glide from there.
@@ -26,7 +26,7 @@ $('#nodes').classList.remove('animating');const prevPos=new Map([...document.que
 // Home view: no filter, search or open card → 윤석열 at the centre with the 내란 본류 co-defendants around him.
 const home=filter==='all'&&!detailOpen&&!$('#search').value.trim();if(home)selected='yoon';const homeRing=new Set();
 const list=match();$('#resultCount').textContent=`${list.length}명`;const center=lookup(selected);
-const anchors=filter==='해병대 특검'?[['park-jh',45,48],['yoon',20,28],['p102',25,66],['p115',70,28],['p120',76,66]]:[['yoon',46,42],['kim',26,23],['noh',23,56],['keon',67,39],['myung',82,20],['park-jh',49,79]];
+const anchors=filter==='해병대 특검'?[['p102',45,48],['yoon',20,28],['p31',25,66],['p115',70,28],['p120',76,66]]:[['yoon',46,42],['kim',26,23],['noh',23,56],['keon',67,39],['myung',82,20],['p102',49,79]];
 const positions=[];const included=new Set();let agencyEdges=null;const rootId=agencyRoot();
 function add(p,x,y,major=false){if(!p||included.has(p.id))return;included.add(p.id);positions.push({p,x,y,major})}
 if(filter!=='all'||$('#search').value.trim()){

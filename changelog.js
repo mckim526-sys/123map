@@ -1,6 +1,7 @@
 // Reader-facing record of what changed on the site. Add one plain-language line per published change
 // (newest first). The "recently checked trials" list below it is built automatically from lastChecked.
 const SITE_CHANGES = [
+  ['2026-12-02', '군검찰이 기소하고 해병대 특검이 항소를 취하한 박정훈 대령을 수록 인원에서 제외했습니다. 해병대 특검 33명, 전체 182명으로 조정하고 집계 기준을 명시했습니다.'],
   ['2026-12-02', '김건희 특검 수록 인물에서 창원지검 기소·공소유지 대상 김영선·김태열을 제외하고, 출처·보도에 인원 집계 기준을 명시했습니다. 보도 목록은 최신 10건만 먼저 표시하고 나머지는 펼쳐 봅니다.'],
   ['2026-12-02', '김건희 특검 누락 피고인 17명과 별도 뇌물 사건, 해병대 특검 누락 피고인 1명을 추가했습니다. 실명 또는 심급별 결과 미확인 인물은 확인 범위를 표시했고, 창원지검이 공소유지하는 관련 사건도 구별했습니다.'],
   ['2026-12-01', '김기현·이선애의 항소심 첫 공판과 결심·선고 예정일, 심우정·전무곤의 1심 4차 공판을 반영했습니다.'],

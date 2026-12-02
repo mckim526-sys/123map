@@ -9,7 +9,7 @@ const Model = (() => {
   const AGENCY_TOTALS = {
     '내란특검': [27, '출범 전 검찰·군검찰 기소 인물 포함 수록'],
     '김건희 특검': [76, '기소 연인원 · 중복 제외 66명(보도 기준)'],
-    '해병대 특검': [33, '특검 출범 전 군검찰 기소 사건 포함 수록'],
+    '해병대 특검': [33, '박정훈 대령 제외'],
     '종합특검': [58, '법인 포함 발표 인원'],
   };
   // 내란 본류 핵심 피고인 (명시적 기록이 없어도 본류로 연결)
@@ -187,7 +187,7 @@ const Model = (() => {
   }
 
   function agencyRoot(agency) {
-    return agency === '김건희 특검' ? 'keon' : agency === '해병대 특검' ? 'park-jh' : ROOT_ID;
+    return agency === '김건희 특검' ? 'keon' : agency === '해병대 특검' ? 'p102' : ROOT_ID;
   }
 
   return {
