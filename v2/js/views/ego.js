@@ -10,7 +10,7 @@ const EgoView = (() => {
   const PENDING = /미확인|확인 중|대조 중|해당 없음|미도달|예정/;
   const VERDICT = /징역|금고|벌금|무죄|유죄|공소기각|집행유예|선고유예|무기|사형|면소|기각|확정/;
   const PREVIEW = 10; // 카드에 처음 보이는 인원 (넘으면 "+N명 더") — 한 줄 5칸 × 2줄
-  const STARTS = ['yoon', 'keon', 'kim', 'myung', 'p102'];
+  const STARTS = ['yoon', 'keon', 'kim', 'myung', 'park-jh'];
 
   let trail = [];          // 지나온 중심 인물 id
   let tab = 'person';      // 'person' | 'case'

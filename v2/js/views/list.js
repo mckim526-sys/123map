@@ -73,7 +73,7 @@ const ListView = (() => {
     const more = others.length ? `<button class="row__more" data-list-expand="${esc(p.id)}" aria-expanded="${open}" aria-controls="sub-${esc(p.id)}">외 ${others.length}건 ${open ? '▴' : '▾'}</button>` : '';
     const subRow = r => { const sm = summary(r); const vv = verdictOf(r, sm.latest); const me = sel?.id === p.id && sel.caseId === r.id; return `
         <button class="row row--sub ${me ? 'is-selected' : ''}" data-id="${esc(p.id)}" data-case-link="${esc(r.id)}"${me ? ' aria-current="true"' : ''}>
-          <span class="row__who row__sub-case"><b>${esc(r.label)}</b><span class="caption">${esc(r.agency)}</span></span>
+          <span class="row__who row__sub-case"><b>${esc(r.label)}</b><span class="caption">${esc(r.agency)}${r.indictedBy ? ` · ${esc(r.indictedBy)} 기소` : ''}</span></span>
           <span class="row__case"></span>
           ${verdictCell(sm.latest, vv)}${nextCell(nextIn(r))}${stageCell(sm.prog)}
           <span class="row__go" aria-hidden="true">›</span>
@@ -84,7 +84,7 @@ const ListView = (() => {
       <div class="row ${on ? 'is-selected' : ''}">
         <button class="row__hit" data-id="${esc(p.id)}" data-case-link="${esc(rec.id)}"${searchResult ? ' data-search-result' : ''}${on ? ' aria-current="true"' : ''} aria-label="${esc(`${p.name} · ${rec.label} 재판 상세 보기`)}"></button>
         <span class="row__who">${avatar(p, 'ava--md')}<span class="row__name"><b>${esc(p.name)}</b><span class="caption">${esc(p.role)}</span></span></span>
-        <span class="row__case"><b>${esc(rec.label)}${more}</b><span class="caption">${esc(rec.agency)}${why ? ` · <span class="why-note">${why === 'next' ? '가장 가까운 일정의 사건' : '가장 최근 판단의 사건'}</span>` : ''}</span></span>
+        <span class="row__case"><b>${esc(rec.label)}${more}</b><span class="caption">${esc(rec.agency)}${rec.indictedBy ? ` · ${esc(rec.indictedBy)} 기소` : ''}${why ? ` · <span class="why-note">${why === 'next' ? '가장 가까운 일정의 사건' : '가장 최근 판단의 사건'}</span>` : ''}</span></span>
         ${verdictCell(latest, v)}${nextCell(nextIn(rec))}
         ${stageCell(prog)}
         <span class="row__go" aria-hidden="true">›</span>

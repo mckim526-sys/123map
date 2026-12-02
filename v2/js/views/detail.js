@@ -333,6 +333,7 @@ const DetailView = (() => {
         <h3 class="case-card__title">${esc(record.title)}</h3>
         <div class="case-card__meta">
           <span class="badge">${esc(statusWithDate(person, record))}</span>
+          ${record.indictedBy ? `<span class="badge badge--neutral" title="${esc(record.agency)} 기소 인원에는 들어가지 않습니다">${esc(Model.byLabel(record))}</span>` : ''}
           ${record.lastChecked ? `<span class="caption">정보 확인 ${esc(record.lastChecked)}</span>` : ''}
         </div>
         ${verdictTimeline(record)}

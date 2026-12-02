@@ -20,8 +20,11 @@
   // 칩마다 인원 수 (그 특검 사건으로 재판받는 사람 · 한 사람이 여러 특검이면 각각 셈 · 2026-11-29)
   $('#agencyFilter').innerHTML = ['all', ...Model.agencies].map(a => {
     const name = a === 'all' ? '전체' : a;
-    const n = a === 'all' ? Model.people.length : Model.people.filter(p => p.agencies.includes(a)).length;
-    return `<button data-agency="${esc(a)}" aria-pressed="${a === 'all'}" class="${a === 'all' ? 'is-active' : ''}" aria-label="${esc(`${name} ${n}명`)}">${esc(name)}<small class="chips__n" aria-hidden="true">${n}</small></button>`;
+    // 특검 칩 숫자 = 그 특검이 기소한 사람 (다른 기관 기소로 함께 수록한 사람은 빼고, 낭독기에는 함께 알림 · 2026-12-02)
+    const c = a === 'all' ? null : Model.agencyCount(a);
+    const n = c ? c.indicted : Model.people.length;
+    const label = c ? `${name} 특검 기소 ${n}명${c.total > n ? `, 다른 기관 기소 ${c.total - n}명 함께 수록` : ''}` : `${name} ${n}명`;
+    return `<button data-agency="${esc(a)}" aria-pressed="${a === 'all'}" class="${a === 'all' ? 'is-active' : ''}" aria-label="${esc(label)}"${c && c.total > n ? ` title="${esc(`특검 기소 ${n}명 · 다른 기관 기소 ${c.total - n}명 함께 수록`)}"` : ''}>${esc(name)}<small class="chips__n" aria-hidden="true">${n}</small></button>`;
   }).join('');
   $('[data-bind="total"]').textContent = Model.people.length;
 

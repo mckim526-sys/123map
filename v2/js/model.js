@@ -5,12 +5,13 @@ const Model = (() => {
   const byId = new Map(people.map(p => [p.id, p]));
   const ROOT_ID = 'yoon';
 
-  // 특검 최종 브리핑 기소 규모 (지도 수록 인물 수와 구별)
+  // 특검 최종 브리핑 기소 인원 [발표 인원, 설명, 그중 법인 수] — 특검 칩은 '그 특검이 기소한 사람'만 셈(법인 제외)
+  //  · 다른 기관이 기소한 재판(기록의 indictedBy)은 지도에는 함께 수록하되 특검 기소 인원에서는 뺌 (2026-12-02)
   const AGENCY_TOTALS = {
-    '내란특검': [27, '출범 전 검찰·군검찰 기소 인물 포함 수록'],
-    '김건희 특검': [76, '기소 연인원 · 중복 제외 66명(보도 기준)'],
-    '해병대 특검': [33, '박정훈 대령 제외'],
-    '종합특검': [58, '법인 포함 발표 인원'],
+    '내란특검': [27, '출범 전 기소 제외 발표 · 출범 전 검찰·군검찰 기소 인물 포함 수록', 0],
+    '김건희 특검': [66, '법인 1곳 포함 · 기소 연인원 76명', 1],
+    '해병대 특검': [33, '', 0],
+    '종합특검': [58, '법인 21그램 포함', 1],
   };
   // 내란 본류 핵심 피고인 (명시적 기록이 없어도 본류로 연결)
   const CORE_LEADERS = ['yoon', 'kim'];
@@ -187,11 +188,21 @@ const Model = (() => {
   }
 
   function agencyRoot(agency) {
-    return agency === '김건희 특검' ? 'keon' : agency === '해병대 특검' ? 'p102' : ROOT_ID;
+    return agency === '김건희 특검' ? 'keon' : agency === '해병대 특검' ? 'park-jh' : ROOT_ID;
+  }
+
+  // 기소 주체: 기록에 indictedBy(기소한 기관)가 있으면 그 특검이 기소한 재판이 아님. heldBy = 지금 공소를 유지하는 쪽
+  //  예) 박정훈 항명 사건 = 군검찰 기소 · 특검이 넘겨받음 / 창원 공천 사건 = 창원지검 기소 · 검찰이 공소 유지
+  const byLabel = r => !r || !r.indictedBy ? '' : `${r.indictedBy} 기소 · ${r.heldBy === '특검' ? '특검이 넘겨받은 재판' : `${r.heldBy || r.indictedBy}이 공소 유지`}`;
+  // 특검별 인원: indicted = 그 특검이 기소한 사람(칩·출처 창의 숫자), total = 지도에 함께 수록한 사람
+  function agencyCount(agency) {
+    const total = people.filter(p => p.agencies.includes(agency));
+    return { total: total.length, indicted: total.filter(p => p.records.some(r => r.agency === agency && !r.indictedBy)).length };
   }
 
   return {
     people, get, ROOT_ID, AGENCY_TOTALS, agencies, sources: catalogSources,
     linkLabel, linkCases, triedTogether, trialmates, separateTrial, sameTrialRec, search, filterPeople, sharedCases, agencyRoot,
+    byLabel, agencyCount,
   };
 })();

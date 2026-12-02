@@ -3,8 +3,9 @@ const Dialogs = {
   init() {
     $('#coverage').innerHTML = Model.agencies.map(a => {
       const t = Model.AGENCY_TOTALS[a];
-      const n = Model.people.filter(p => p.agencies.includes(a)).length;
-      return `<div><b>${n}</b><span>${esc(a)}</span>${t ? `<small>특검 발표 기소 ${t[0]}명${t[1] ? ' · ' + esc(t[1]) : ''}</small>` : ''}</div>`;
+      const c = Model.agencyCount(a); // 숫자 = 그 특검이 기소한 사람 (다른 기관 기소는 따로 알림)
+      const other = c.total - c.indicted;
+      return `<div><b>${c.indicted}</b><span>${esc(a)}</span>${t ? `<small>특검 발표 기소 ${t[0]}명${t[1] ? ' · ' + esc(t[1]) : ''}${other ? ` · 다른 기관 기소 ${other}명 함께 수록` : ''}</small>` : ''}</div>`;
     }).join('');
     // 보도 목록: 모든 재판 기록에 달린 MBC 기사(news)를 주소 기준으로 합쳐 최신순 (2026-11-29)
     //  · 손으로 따로 적던 목록(catalogSources)은 갱신이 늦어 최근 기사가 빠졌으므로, 재판 기록을 기준으로 자동으로 만듦
