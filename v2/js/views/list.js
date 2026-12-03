@@ -110,15 +110,22 @@ const ListView = (() => {
   const repOf = records => records.find(r => r.family === 'main') || records[0];
   // 결과 칩의 사람 수 · 재판 건수(2026-12-03 사용자 요청 — 사람 수 옆에 재판 건수도)
   //  · 재판 한 건 = 같은 family(공동피고인 묶음, 법원 사건번호·재판부 기준), family가 없으면 기록 id(공동피고인이 같은 id를 씀)
-  //  · 사람 수와 같은 규칙: 그 결과를 받은 피고인이 하나라도 있는 재판을 그 칸에 셈 — 피고인마다 결과가 다른 재판(예: 내란 본류 유죄·무죄)은 여러 칸에 들어감
+  //  · 그 결과를 받은 피고인이 있는 재판을 그 칸에 셈 — 피고인마다 결과가 다른 재판(예: 내란 본류 유죄·무죄)은 여러 칸에 들어감
+  //  · 단 '확정'은 피고인 전원이 확정된 재판만(2026-12-03 사용자 확인 — 전날 집계 '확정 22건'과 같은 기준). 일부만 확정이면
+  //    아직 확정되지 않은 피고인의 결과 칸에만 셈(예: 매관매직 — 이봉관 등 확정, 김건희 등 상고심 → '유죄 선고')
   const trialKey = rec => rec.family || rec.id;
   function tally(entries) {
-    const people = {}, trials = {}, all = new Set();
+    const people = {}, kindsOf = new Map();
     for (const { records, kinds } of entries) {
       new Set(kinds).forEach(k => { people[k] = (people[k] || 0) + 1; });
-      records.forEach((r, i) => { (trials[kinds[i]] = trials[kinds[i]] || new Set()).add(trialKey(r)); all.add(trialKey(r)); });
+      records.forEach((r, i) => { const key = trialKey(r); if (!kindsOf.has(key)) kindsOf.set(key, new Set()); kindsOf.get(key).add(kinds[i]); });
     }
-    return { people: k => people[k] || 0, trials: k => (trials[k] ? trials[k].size : 0), totalTrials: all.size };
+    const trials = {};
+    kindsOf.forEach(ks => {
+      if (ks.size > 1) ks.delete('final');
+      ks.forEach(k => { trials[k] = (trials[k] || 0) + 1; });
+    });
+    return { people: k => people[k] || 0, trials: k => trials[k] || 0, totalTrials: kindsOf.size };
   }
 
   // 정렬: 칼럼 머리를 누름. 한 번 = 기본 방향, 두 번 = 반대, 세 번 = 해제(수록순). 값이 없는 줄은 늘 맨 아래
@@ -193,7 +200,7 @@ const ListView = (() => {
         .map(x => outcome ? { ...x, records: x.records.filter((r, i) => x.kinds[i] === outcome) } : x))
         .map(x => row(x.person, x.records, sel, { pref }));
     const sum = searching || !entries.length ? '' : `<div class="list-sum" role="group" aria-label="최근 판단으로 거르기">
-      ${OUTCOMES.filter(([k]) => count(k)).map(([k, label]) => `<button data-outcome="${k}" aria-pressed="${outcome === k}" class="${outcome === k ? 'is-active' : ''}" title="${label} ${count(k)}명 · 재판 ${t.trials(k)}건 (공동피고인 재판은 한 건)">${label}<span class="list-sum__n"><b>${count(k)}</b>명<i> · ${t.trials(k)}건</i></span></button>`).join('')}
+      ${OUTCOMES.filter(([k]) => count(k)).map(([k, label]) => `<button data-outcome="${k}" aria-pressed="${outcome === k}" class="${outcome === k ? 'is-active' : ''}" title="${label} ${count(k)}명 · 재판 ${t.trials(k)}건 (공동피고인 재판은 한 건${k === 'final' ? ', 피고인 전원이 확정된 재판만' : ''})">${label}<span class="list-sum__n"><b>${count(k)}</b>명<i> · ${t.trials(k)}건</i></span></button>`).join('')}
       ${outcome ? `<span class="list-sum__note">${count(outcome)}명 · ${t.trials(outcome)}건 · 다시 누르면 전체 ${entries.length}명 · ${t.totalTrials}건</span>` : ''}
       ${mobileSort()}
     </div>`;

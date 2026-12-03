@@ -101,16 +101,17 @@ test('list summary puts each person in exactly one outcome group', () => {
 
 test('list summary counts trials once per family alongside people (2026-12-03)', () => {
   // 가짜 항목: 같은 family 공동피고인은 한 건, family 없이 같은 id를 쓰는 공동피고인도 한 건, 결과가 갈린 재판은 두 칸에
+  //  '확정'은 피고인 전원이 확정된 재판만 — 일부만 확정된 재판(gifts)은 확정 아닌 피고인의 칸(유죄 선고)에만
   const e = (id, recs) => ({ person: { id }, records: recs.map(([rid, family]) => ({ id: rid, family })), kinds: recs.map(r => r[2]) });
   const t = ListView.tally([
     e('a', [['a-main', 'main', 'guilty'], ['a-solo', undefined, 'final']]),
-    e('b', [['b-main', 'main', 'guilty']]),
+    e('b', [['b-main', 'main', 'guilty'], ['b-gifts', 'gifts', 'final']]),
     e('c', [['c-main', 'main', 'acquit'], ['shared', undefined, 'pending']]),
-    e('d', [['shared', undefined, 'pending']]),
+    e('d', [['shared', undefined, 'pending'], ['d-gifts', 'gifts', 'guilty']]),
   ]);
-  assert.deepEqual(['guilty', 'acquit', 'final', 'pending'].map(k => [t.people(k), t.trials(k)]), [[2, 1], [1, 1], [1, 1], [2, 1]]);
+  assert.deepEqual(['guilty', 'acquit', 'final', 'pending'].map(k => [t.people(k), t.trials(k)]), [[3, 2], [1, 1], [2, 1], [2, 1]]);
   assert.equal(t.trials('remand'), 0);
-  assert.equal(t.totalTrials, 3); // main · a-solo · shared
+  assert.equal(t.totalTrials, 4); // main · a-solo · gifts · shared
 });
 
 // 일정 점검(scripts/agenda.js · daily-check.js)은 고정된 가짜 데이터로 시험 — 실제 데이터에 밀린 확인 항목을
