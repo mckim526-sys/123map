@@ -219,7 +219,7 @@ const ListView = (() => {
         .map(x => outcome ? { ...x, records: x.records.filter((r, i) => x.kinds[i] === outcome) } : x))
         .map(x => row(x.person, x.records, sel, { pref }));
     const sum = searching || !entries.length ? '' : `<div class="list-sum" role="group" aria-label="최근 판단으로 거르기">
-      ${OUTCOMES.filter(([k]) => count(k)).map(([k, label]) => `<button data-outcome="${k}" aria-pressed="${outcome === k}" class="${outcome === k ? 'is-active' : ''}" title="${label} ${count(k)}명 · 재판 ${t.trials(k)}건 (공동피고인 재판은 한 건${k === 'final' ? ', 피고인 전원이 확정된 재판만' : ''})">${label}<span class="list-sum__n"><b>${count(k)}</b>명<i> · ${t.trials(k)}건</i></span></button>`).join('')}
+      ${OUTCOMES.filter(([k]) => count(k)).map(([k, label]) => `<button data-outcome="${k}" aria-pressed="${outcome === k}" class="${outcome === k ? 'is-active' : ''}" title="${label} ${count(k)}명 · 재판 ${t.trials(k)}건 (공동피고인 재판은 한 건${k === 'final' ? ', 피고인 전원이 확정된 재판만' : ''})">${label.replace(/ 선고$/, '<span class="list-sum__lx"> 선고</span>')}<span class="list-sum__n"><b>${count(k)}</b>명<i><span class="list-sum__dot"> ·</span> ${t.trials(k)}건</i></span></button>`).join('')}
       ${outcome ? `<span class="list-sum__note">${count(outcome)}명 · ${t.trials(outcome)}건 · 다시 누르면 전체 ${entries.length}명 · ${t.totalTrials}건</span>` : ''}
       ${mobileSort()}
     </div>`;

@@ -546,6 +546,16 @@ body.has-detail .workspace { grid-template-columns: minmax(0, 1fr) var(--panel-w
 .list-sum__n { font-variant-numeric: tabular-nums; white-space: nowrap; } /* '41명 · 25건': 사람 수 + 재판 건수 (2026-12-03) */
 .list-sum__n i { font-style: normal; color: var(--text-tertiary); }
 .list-sum button.is-active .list-sum__n i { color: inherit; }
+/* 칩 한 줄 유지 (2026-12-03 사용자 요청 — 재판 건수가 붙어 '선고 전'이 둘째 줄로 내려가던 문제): 칩 줄 폭에 따라 단계적으로 줄임
+   · 760px 이상: '유죄 선고 46명 · 25건' · 그보다 좁으면 '유죄 46명 25건'(칩 여백·점·'선고' 줄임)
+   · 데스크톱에서 상세를 열어 그래도 좁으면(640px 미만) 재판 건수를 숨김(칩에 마우스를 올리면 말풍선으로) · 휴대폰은 원래대로 칩 줄 가로 스크롤 */
+.list-sum { container: chips / inline-size; }
+@container chips (max-width: 759px) {
+  .list-sum button { padding: 0 9px; gap: 5px; }
+  .list-sum__lx, .list-sum__dot { display: none; }
+  .list-sum__n i { font-size: var(--fs-caption); }
+}
+@media (min-width: 761px) { @container chips (max-width: 639px) { .list-sum__n i { display: none; } } }
 .list-sum button:hover { border-color: var(--border-accent); color: var(--text-accent); }
 .list-sum button.is-active { background: var(--bg-accent); border-color: var(--border-accent); color: var(--text-accent); font-weight: var(--fw-bold); }
 .list-sum button.is-active b { color: var(--text-accent); }
