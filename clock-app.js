@@ -297,6 +297,8 @@
     const innerTab = go && !frame.hidden && !openingCase && isApp(location.hash) && frame.contentDocument?.querySelector(`button[data-view="${go.dataset.go}"]`);
     if (innerTab) { e.preventDefault(); closeFrameDialogs(); innerTab.click(); sync(); return; }
     const sb = e.target.closest('[data-app-search]');
+    // 사내판: 머리글의 검색 단추 말고 다른 곳을 누르면 지도 안 검색창을 닫음(검색어가 없을 때만, 지도 쪽에서 판단)
+    if (!sb && frame.dataset.ready) { try { const w = frame.contentWindow; w.dispatchEvent(new w.CustomEvent('123map:search-close')); } catch {} }
     if (sb) {
       if (!frame.dataset.ready || !isApp(location.hash)) return;
       closeFrameDialogs();

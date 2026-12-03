@@ -120,7 +120,7 @@ const TimelineView = (() => {
       </div>
       <div class="tl-item__body">
         <p class="tl-item__result">${k === 'upcoming' ? '' : `<span class="kind kind--${k}">${kindLabel(k, text)}</span>`}${esc(text)}</p>
-        <p class="tl-item__meta">${esc(e.stage)} · ${esc(e.label)} · ${esc(e.agency)}${court ? ` · ${esc(court)}` : ''}</p>
+        <p class="tl-item__meta">${esc(e.stage)} · <b class="tl-item__case">${esc(e.label)}</b> · ${esc(e.agency)}${court ? ` · ${esc(court)}` : ''}</p>
         ${e.caseOnly ? '<p class="caption">사건 기일 · 출석 대상 미확인</p>' : `<div class="tl-item__people">${e.people.map(v => personLink(e, v)).join('')}</div>`}
       </div>
     </article>`;

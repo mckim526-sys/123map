@@ -76,9 +76,10 @@ test('timeline includes dated finality after a withdrawal or no appeal, without 
   const records = articles(pane);
   const withdrawal = records.find(record => record.includes('2025-07-09'));
   const noAppeal = records.find(record => record.includes('2026-09-29'));
-  assert.match(withdrawal, /kind--final[^]*항소 취하로 1심 무죄 확정[^]*1심 · 항명 사건/);
+  // 사건명은 굵게(<b class="tl-item__case">, 2026-12-03 사내판과 같게)
+  assert.match(withdrawal, /kind--final[^]*항소 취하로 1심 무죄 확정[^]*1심 · (?:<b[^>]*>)?항명 사건/);
   assert.doesNotMatch(withdrawal, /2심|본안 선고 없음/);
-  assert.match(noAppeal, /kind--final[^]*항소 없음 · 1심 확정[^]*1심 · 인사 개입/);
+  assert.match(noAppeal, /kind--final[^]*항소 없음 · 1심 확정[^]*1심 · (?:<b[^>]*>)?인사 개입/);
   assert.doesNotMatch(pane.innerHTML, /2026-11-05/);
   assert.doesNotMatch(pane.innerHTML, /2026-11-06/);
 });

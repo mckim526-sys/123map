@@ -131,7 +131,14 @@ const EgoView = (() => {
         </section>
         ${cases.map((c, i) => isSolo(c) ? (i === firstSolo ? soloCard : '') : card(c)).join('')}${otherCard}
       </div>
-      ${total ? '<p class="ego-hint">실선은 같은 재판, 점선은 같은 사건의 별도 재판·그 밖의 관계입니다. 같은 카드에 있다고 공모나 유죄를 뜻하지는 않습니다</p>'
+      ${total ? `<div class="legend ego-legend">
+          <span class="legend__row"><span class="legend__group">선</span>
+            <span class="legend__item"><i class="legend__co"></i>같은 재판에서 함께 기소·재판</span>
+            <span class="legend__item"><i class="legend__rel"></i>그 밖의 사건·가족 관계</span></span>
+          <span class="legend__row"><span class="legend__group">사진 테두리</span>
+            <span class="legend__item"><b class="legend__ring legend__ring--co" aria-hidden="true"></b>가운데 인물과 같은 재판</span>
+            <span class="legend__item"><b class="legend__ring legend__ring--rel" aria-hidden="true"></b>같은 재판 아님 (별도 재판·가족 등)</span></span>
+        </div><p class="ego-hint">상자는 같은 사건·기소 내용 또는 가족 관계로 묶은 것이며 공모나 유죄를 뜻하지 않습니다. 사건 제목을 누르면 재판 상세, 사람을 누르면 그 사람 중심으로 바뀝니다.</p>`
         : S.agency !== 'all' ? `<p class="ego-hint">${esc(S.agency)}에서는 연결된 사람이 없습니다</p>` : ''}`;
   }
 
@@ -197,15 +204,17 @@ const EgoView = (() => {
     // 목록·타임라인 등에서 인물을 고르면 그 사람이 중심
     if (S.detailOpen && cur() !== S.selected) go(S.selected);
 
-    const focusTab = document.activeElement?.hasAttribute('data-ego-tab');
-    const seg = `<div class="ego-seg segmented" role="tablist" aria-label="관계 보기 방식">
+    // 사내판: '사건 중심' 탭은 웹과 맞추려고 뺌 (사건별 피고인·최근 판단은 재판 목록 탭에서). 아래 사건 중심 코드는 남겨 둠
+    tab = 'person';
+    const focusTab = false;
+    const seg = '' && `<div class="ego-seg segmented" role="tablist" aria-label="관계 보기 방식">
       <button id="ego-tab-person" role="tab" data-ego-tab="person" aria-controls="ego-tab-panel" class="${tab === 'person' ? 'is-active' : ''}" aria-selected="${tab === 'person'}" tabindex="${tab === 'person' ? 0 : -1}">인물 중심</button>
       <button id="ego-tab-case" role="tab" data-ego-tab="case" aria-controls="ego-tab-panel" class="${tab === 'case' ? 'is-active' : ''}" aria-selected="${tab === 'case'}" tabindex="${tab === 'case' ? 0 : -1}">사건 중심</button></div>`;
     const searching = Boolean(search?.query);
     const agencies = Model.agencies.filter(a => S.agency === 'all' || a === S.agency);
     const groups = tab === 'case' ? caseGroups(list, agencies, searching ? search : null) : [];
     const body = tab === 'case' ? caseView(S, groups, agencies, searching) : searching ? searchView(S, search) : personView(S);
-    pane.innerHTML = seg + `<div id="ego-tab-panel" class="ego-body" role="tabpanel" aria-labelledby="ego-tab-${tab}">${body}</div>`;
+    pane.innerHTML = seg + `<div id="ego-tab-panel" class="ego-body">${body}</div>`;
     if (focusTab) $(`#ego-tab-${tab}`, pane).focus({ preventScroll: true });
 
     const n = tab === 'case' ? groups.length : searching ? search.people.length : clusters(S, Model.get(cur())).total;

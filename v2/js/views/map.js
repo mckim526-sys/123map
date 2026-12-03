@@ -257,7 +257,7 @@ const MapView = (() => {
   const BRANCH_MIN_W = 520;
   const useBranch = w => !isMobile() && w >= BRANCH_MIN_W;
   const LEGEND_NOTE = $('.legend__note')?.textContent || '';
-  const BRANCH_NOTE = '상자는 같은 사건·기소 내용 또는 가족 관계로 묶은 것이며 공모나 유죄를 뜻하지 않습니다. 사건 제목을 누르면 재판 상세, 사람을 누르면 그 사람 중심으로 바뀝니다.';
+  const BRANCH_NOTE = '상자는 같은 사건·기소 내용 또는 가족 관계로 묶은 것이며 공모나 유죄를 뜻하지 않습니다. 사건 제목을 누르면 재판 상세, 사람을 누르면 그 사람 중심으로 바뀝니다.'; // 사내판: 범례 문구와 맞춤 (모바일 ego.js와 같은 문장)
   function setNote(t) { const n = $('.legend__note'); if (n && n.textContent !== t) n.textContent = t; }
   function leaveBranch() {
     graph.classList.remove('is-branch', 'is-bx-pointing'); $('#mapPane').classList.remove('is-branch');
@@ -294,7 +294,7 @@ const MapView = (() => {
     const chip = (p, kind, r, title = '') => {
       const o = recFor(p, r);
       return `<button class="node bx-chip ${kind}" data-id="${esc(p.id)}"${o ? ` data-case-link="${esc(o.id)}"` : ''}${title ? ` title="${esc(title)}"` : ''}
-        aria-label="${esc(p.name)} 중심으로 보기">${avatar(p, 'node__dot')}<strong>${esc(p.name)}</strong></button>`;
+        aria-label="${esc(p.name)} 중심으로 보기">${avatar(p, 'node__dot')}<strong>${esc(p.name)}</strong>${title ? `<small class="bx-chip__rel">${esc(title)}</small>` : ''}</button>`; // 사내판: 관계 설명(배우자 등)을 이름 아래에 (모바일과 같게)
     };
     const items = [], solos = [];
     badges.forEach((b, i) => {
@@ -307,7 +307,7 @@ const MapView = (() => {
       items.push(`<section class="bx${b.total ? '' : ' is-sep'}" data-b="${i}">
         <i class="bx-bg" aria-hidden="true"></i>
         <button class="group-tag bx-head" data-group="${i}" data-id="${esc(center.id)}" data-case-link="${esc(b.id)}"
-          aria-label="${esc(center.name)} ${esc(b.label)} 재판 보기 (${count})"><span class="bx-head__t">${esc(b.label)}</span><small>${esc(b.agency)}</small><b>${count}</b></button>
+          aria-label="${esc(center.name)} ${esc(b.label)} 재판 보기 (${count})"><span class="bx-head__t" title="${esc(b.label)}">${esc(b.label)}</span><small>${esc(b.agency)}</small><b>${count}</b></button>
         ${ids.length ? `<div class="bx-ppl">${ids.map(id => chip(Model.get(id), b.ids.includes(id) ? 'is-co' : 'is-rel is-sep', r)).join('')}</div>`
           : `<p class="bx-also">함께 재판받는 ${b.total}명은 지금 조건(검색·특검)에서 숨겨져 있습니다</p>`}
       </section>`);

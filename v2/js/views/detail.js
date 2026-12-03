@@ -338,7 +338,7 @@ const DetailView = (() => {
         </div>
         ${verdictTimeline(record)}
         ${(record.next || []).map((n, k) => additionalSchedule(n, isRemanded(record) && k === (record.next || []).findIndex(x => /환송/.test((x[3] || '') + (x[0] || ''))))).join('')}
-        ${isWide() ? '' : '<button class="btn btn--secondary btn--block" data-compare>재판부별 판단</button>'}
+        ${'' /* 사내판: '재판부별 판단' 단추는 웹·모바일 모두 뺌 (혐의별 판단이 상세에 바로 보이므로) */}
       </section>
       ${defendants(person, record)}
       ${isWide() ? `${section('혐의별 판단', `${record.charges.length}건 · 1심·2심·대법원 나란히`, 'charges')}${compareTable(record)}`

@@ -59,7 +59,7 @@ const VTimeline = (() => {
     // 2줄: ① 표지 · 제목 · 사건·특검 · 시간  ② 재판부 · 인물(작은 칩)
     return `
       <article class="vtl-card is-${status} ${it.mine ? 'is-mine' : ''}">
-        <div class="vtl-card__l1">${badge}${type}<h4 class="vtl-card__title">${esc(it.title)}</h4>${it.detail ? `<span class="vtl-card__detail">${esc(it.detail)}</span>` : ''}${it.time ? `<time class="vtl-card__time">${esc(it.time)}</time>` : ''}</div>
+        <div class="vtl-card__l1">${badge}${type}<h4 class="vtl-card__title">${esc(it.title)}</h4>${it.detail ? `<span class="vtl-card__detail">${(([c, ...rest]) => `<b class="vtl-card__case">${esc(c)}</b>${rest.length ? ` · ${esc(rest.join(' · '))}` : ''}`)(String(it.detail).split(' · '))}</span>` : ''}${it.time ? `<time class="vtl-card__time">${esc(it.time)}</time>` : ''}</div>
         ${it.meta || it.note || (it.links || []).length ? `<div class="vtl-card__l2">${it.meta ? `<span class="vtl-card__meta">${esc(it.meta)}</span>` : ''}${it.note ? `<span class="vtl-card__meta">${esc(it.note)}</span>` : ''}${(it.links || []).length ? `<span class="vtl-card__links">${it.links.map(linkHtml).join('')}</span>` : ''}</div>` : ''}
       </article>`;
   }

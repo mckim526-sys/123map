@@ -61,6 +61,8 @@
     window.MAP_SKIP_ANIM = false;
     const sel = S.detailOpen ? { id: S.selected, caseId: S.caseId } : null;
     ListView.render(list, S.agency, sel, search);
+    // 사내판: 관계도 탭의 검색 결과(목록 모양)임을 맨 위에 밝힘 — '관계도 탭인데 재판 목록이 보이는' 것처럼 헷갈리지 않게
+    if (mapResults) $('#listPane').insertAdjacentHTML('afterbegin', `<div class="map-search-note"><p><b>관계도 · ‘${esc(search.query)}’ 검색 결과 ${list.length}명</b><span>인물을 누르면 그 사람 중심의 관계도가 열립니다</span></p><button type="button" class="btn btn--secondary btn--sm" data-map-search-clear>검색 지우고 전체 관계도 보기</button></div>`);
     TimelineView.render(list, S.agency, sel, search);
     if (S.view === 'timeline') $('#resultCount').textContent = `${TimelineView.count()}건`;
     NightView.render();
@@ -199,7 +201,8 @@
     S.caseId = rec.id; S.detailOpen = true; S.intro = false;
     const opening = !document.body.classList.contains('has-detail');
     // 바깥에서 들어온 재판, 가로로 눕힌 휴대폰(높이 500 미만 — 반 높이면 위아래 모두 좁음)은 전체 높이. 그 밖에 처음 열 때는 반 높이
-    if (S.openFull || (opening && isMobile() && innerHeight < 500)) S.sheet = 'full';
+    // 사내판: 모바일은 처음 열 때부터 전체 높이 (반 높이면 상세가 화면 절반까지만 보였음) · 손잡이로 반 높이로 내릴 수 있음
+    if (S.openFull || (opening && isMobile())) S.sheet = 'full';
     else if (opening) S.sheet = 'half';
     S.openFull = false;
     document.body.classList.add('has-detail');
@@ -394,6 +397,7 @@
       // 상세가 열려 있으면 상세도 따라감(왼쪽이 바뀌면 오른쪽이 따라감), 아니면 중심만 옮김
       return egoStep(() => EgoView.go(egoTo.dataset.ego), () => open(egoTo.dataset.ego));
     }
+    if (t.closest('[data-map-search-clear]')) { searchInput.value = ''; return updateSearch(); }
     const goto = t.closest('[data-goto-view]'); // 지금 재판 안의 '모두 보기' → 그 보기 탭을 누른 것과 같게
     if (goto) return $(`button[data-view="${goto.dataset.gotoView}"]`)?.click();
     if (t.closest('[data-intro-skip]')) { history.pushState(null, '', '#map'); return applyRoute(); }
@@ -436,6 +440,13 @@
   // 특검 필터
   $('#agencyFilter').addEventListener('click', e => {
     const b = e.target.closest('[data-agency]');
+    // 사내판: 관계도에서 인물 상세를 연 채 '전체'를 누르면 상세를 닫고 관계도 처음 화면(대표 인물 중심)으로
+    if (b && b.dataset.agency === 'all' && S.view === 'map' && S.detailOpen) {
+      S.agency = 'all'; setAgencyChips();
+      S.selected = Model.ROOT_ID;
+      if (isMobile()) EgoView.reset(Model.ROOT_ID);
+      return closeDetail(false);
+    }
     if (b) applyAgency(b.dataset.agency);
   });
 
@@ -474,6 +485,10 @@
     if (open) searchInput.focus();
   }
   const toggleSearch = () => setSearchOpen(!searchShown());
+  // 사내판: 검색 단추로 연 검색창은 다른 곳을 누르면 닫힘. 검색어를 입력해 결과를 보는 중이면 닫지 않음(결과를 누를 수 있게 · 지우기는 ×나 Esc)
+  const closeEmptySearch = () => { if (document.body.classList.contains('search-open') && !searchInput.value.trim()) setSearchOpen(false); };
+  document.addEventListener('pointerdown', e => { if (!e.target.closest('.searchbox, #searchBtn')) closeEmptySearch(); });
+  addEventListener('123map:search-close', closeEmptySearch); // 처음 화면 머리글(검색 단추 밖)을 눌렀을 때
   addEventListener('123map:search-toggle', toggleSearch);
   $('#searchBtn')?.addEventListener('click', toggleSearch);
   searchInput.addEventListener('keydown', e => {

@@ -47,6 +47,26 @@ const ListView = (() => {
     return { text: latest ? (fin.note ? fin.main : `${stageName(latest.n)} ${fin.main}`) : '선고 전', when: [how, ymdOf(latest?.s[2])].filter(Boolean).join(' · ') };
   }
   const verdictCell = (latest, v) => `<span class="row__verdict ${latest ? '' : 'is-pending'}"><b class="${latest ? 'v-' + verdictKind(v.text) : ''}">${esc(v.text)}</b>${v.when ? `<span class="caption">${esc(v.when)}</span>` : ''}</span>`;
+  // 사내판(2026-12-01 시안): '최근 판단'과 '진행'을 한 칸으로 — '1심 징역 18년 / 2심 진행 중'처럼 심급을 차례로
+  const shortResult = t => { const x = dropMemo(String(t || '')).split(' · ')[0].trim(); return x.length > 16 ? x.slice(0, 15) + '…' : x; };
+  function progCell(rec, prog, latest, v) {
+    const st = rec.stages || [];
+    const parts = [];
+    if (prog.stage !== null) for (let n = 1; n <= Math.min(prog.stage, 3); n++) {
+      const s = st[n - 1] || [];
+      const res = String(s[0] || ''), dated = String(s[2] || '');
+      const ruled = VERDICT.test(res) && !PENDING.test(res) && !/예정/.test(dated);
+      const cur = n === prog.stage;
+      let txt = ruled ? shortResult(res) : cur ? ({ ongoing: '진행 중', decided: '선고', final: '확정' }[prog.phase] || '진행 중') : '';
+      if (!txt) continue;
+      const fin = cur && prog.phase === 'final' && ruled && !/확정/.test(txt);
+      const kind = ruled ? verdictKind(res) : 'now';
+      parts.push(`<span class="pg pg--${kind}${cur ? ' is-cur' : ''}" title="${esc(stageName(n) + ' ' + res)}"><em>${esc(stageName(n))}</em> ${esc(txt)}${fin ? ' <small>확정</small>' : ''}</span>`);
+    }
+    const line = parts.length ? parts.map((x, k) => k < parts.length - 1 ? x.replace(/<\/span>$/, '<i class="pg-sep" aria-hidden="true"> /</i></span>') : x).join('') : `<span class="pg pg--now">${prog.stage === null ? '확인 중' : '선고 전'}</span>`;
+    const bars = [1, 2, 3].map(n => `<i class="${prog.stage === null ? '' : n < prog.stage ? 'is-done' : n === prog.stage ? (prog.phase === 'final' ? 'is-final' : 'is-current') : ''}"></i>`).join('');
+    return `<span class="row__verdict row__prog"><b>${line}</b><span class="caption"><span class="mini-steps" aria-hidden="true">${bars}</span>${esc(v.when || '')}</span></span>`;
+  }
   const nextCell = nx => `<span class="row__next ${nx ? '' : 'is-none'}">${nx ? `<b><span class="dd ${nx.dd <= 7 ? 'is-soon' : ''}">${ddText(nx.dd)}</span> ${esc(nx.ymd.slice(5))}</b><span class="caption">${esc(nx.what)}</span>` : '<b>—</b><span class="caption">잡힌 일정 없음</span>'}</span>`;
   const latestYmd = r => { const sm = summary(r); return sm.latest ? ymdOf(sm.latest.s[2]) : ''; };
   const expanded = new Set(); // '외 N건'을 펼친 사람 (정렬·거르기를 바꿔도 유지)
@@ -75,7 +95,7 @@ const ListView = (() => {
         <button class="row row--sub ${me ? 'is-selected' : ''}" data-id="${esc(p.id)}" data-case-link="${esc(r.id)}"${me ? ' aria-current="true"' : ''}>
           <span class="row__who row__sub-case"><b>${esc(r.label)}</b><span class="caption">${esc(r.agency)}${r.indictedBy ? ` · ${esc(r.indictedBy)} 기소` : ''}</span></span>
           <span class="row__case"></span>
-          ${verdictCell(sm.latest, vv)}${nextCell(nextIn(r))}${stageCell(sm.prog)}
+          ${progCell(r, sm.prog, sm.latest, vv)}${nextCell(nextIn(r))}
           <span class="row__go" aria-hidden="true">›</span>
         </button>`; };
     // 줄 전체를 덮는 버튼(.row__hit) 위에 칸을 얹고, '외 N건' 버튼만 위에서 받음 (버튼 안에 버튼을 넣지 않으려고)
@@ -84,9 +104,8 @@ const ListView = (() => {
       <div class="row ${on ? 'is-selected' : ''}">
         <button class="row__hit" data-id="${esc(p.id)}" data-case-link="${esc(rec.id)}"${searchResult ? ' data-search-result' : ''}${on ? ' aria-current="true"' : ''} aria-label="${esc(`${p.name} · ${rec.label} 재판 상세 보기`)}"></button>
         <span class="row__who">${avatar(p, 'ava--md')}<span class="row__name"><b>${esc(p.name)}</b><span class="caption">${esc(p.role)}</span></span></span>
-        <span class="row__case"><b>${esc(rec.label)}${more}</b><span class="caption">${esc(rec.agency)}${rec.indictedBy ? ` · ${esc(rec.indictedBy)} 기소` : ''}${why ? ` · <span class="why-note">${why === 'next' ? '가장 가까운 일정의 사건' : '가장 최근 판단의 사건'}</span>` : ''}</span></span>
-        ${verdictCell(latest, v)}${nextCell(nextIn(rec))}
-        ${stageCell(prog)}
+        <span class="row__case"><b title="${esc(rec.label)}"><span class="row__case-t">${esc(rec.label)}</span></b><span class="caption row__case-c"><span class="row__case-a">${esc(rec.agency)}${rec.indictedBy ? ` · ${esc(rec.indictedBy)} 기소` : ''}${why ? ` · <span class="why-note">${why === 'next' ? '가장 가까운 일정의 사건' : '가장 최근 판단의 사건'}</span>` : ''}</span>${more}</span></span>
+        ${progCell(rec, prog, latest, v)}${nextCell(nextIn(rec))}
         <span class="row__go" aria-hidden="true">›</span>
       </div>
       ${open ? `<div class="row-sub" id="sub-${esc(p.id)}" role="group" aria-label="${esc(p.name)}의 다른 사건 ${others.length}건">${others.map(subRow).join('')}</div>` : ''}
@@ -129,7 +148,7 @@ const ListView = (() => {
   }
 
   // 정렬: 칼럼 머리를 누름. 한 번 = 기본 방향, 두 번 = 반대, 세 번 = 해제(수록순). 값이 없는 줄은 늘 맨 아래
-  const COLS = [['name', '인물', 1, '이름순'], ['case', '사건', 1, '사건명순'], ['recent', '최근 판단', -1, '판단 날짜 최근순'], ['next', '다음 일정', 1, '다음 일정 가까운 순'], ['stage', '진행', -1, '진행 단계 높은 순']];
+  const COLS = [['name', '인물', 1, '이름순'], ['case', '사건', 1, '사건명순'], ['recent', '판결 · 진행', -1, '판단 날짜 최근순'], ['next', '다음 일정', 1, '다음 일정 가까운 순']]; // 사내판 시안: '진행' 칸은 '판결 · 진행'에 합침
   let sortKey = '', sortDir = 1;
   const prefOf = () => (sortKey === 'next' || sortKey === 'recent' ? sortKey : '');
   function sorted(entries) {
