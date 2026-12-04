@@ -1,8 +1,9 @@
 // 관련 보도 모아보기 대화상자
 const Dialogs = {
   init() {
-    // 특검별 숫자 = 그 특검이 기소한 사람. 아래 덧말은 특검 발표 인원과 어떻게 맞는지 한 문장씩 (2026-12-04 '헷갈린다'는 사용자 의견으로 다시 씀)
-    //  · 발표와 같음 / 법인을 뺌 / 출범 전 기소를 넘겨받은 사람을 더함(내란특검) / 다른 기관이 기소한 재판의 인물은 이름을 대고 숫자에서 뺐다고 알림
+    // 특검별 숫자 = 그 특검이 기소한 사람. 아래 덧말은 특검 발표 인원과 다를 때만 그 까닭을 한 문장으로 (2026-12-04 '헷갈린다'는 사용자 의견으로 다시 씀)
+    //  · 법인을 뺌 / 출범 전 기소를 넘겨받은 사람을 더함(내란특검). 발표와 같으면(해병대 특검 33명) 덧말 없음 — 같은 날 사용자 요청
+    //    (숫자에서 뺀 박정훈 안내도 여기서는 하지 않음. 칩 설명과 창 아래 안내문에만)
     $('#coverage').innerHTML = Model.agencies.map(a => {
       const t = Model.AGENCY_TOTALS[a];
       const c = Model.agencyCount(a);
@@ -10,12 +11,11 @@ const Dialogs = {
       if (t) {
         const [announced, extra, corp = 0] = t;
         const persons = announced - corp;
-        if (c.indicted === persons) why.push(corp ? `특검 발표 ${announced}명에서 법인 ${corp}곳을 뺀 수` : `특검 발표 기소 인원(${announced}명)과 같음`);
+        if (c.indicted === persons) { if (corp) why.push(`특검 발표 ${announced}명에서 법인 ${corp}곳을 뺀 수`); }
         else if (c.indicted > persons) why.push(`특검 발표 ${announced}명에, 특검 출범 전 검찰·군검찰이 기소해 특검이 넘겨받은 ${c.indicted - persons}명을 더한 수`);
         else why.push(`특검 발표 ${announced}명${corp ? `(법인 ${corp}곳 포함)` : ''}`);
         if (extra) why.push(extra);
       }
-      if (c.others.length) why.push(`${Model.othersPhrase(c.others)} 이 숫자에서 빼고, 지도·목록에는 함께 싣습니다`);
       return `<div><b>${c.indicted}</b><span>${esc(a)}</span>${why.length ? `<small>${esc(why.join('. '))}.</small>` : ''}</div>`;
     }).join('');
     // 보도 목록: 모든 재판 기록에 달린 MBC 기사(news)를 주소 기준으로 합쳐 최신순 (2026-11-29)
