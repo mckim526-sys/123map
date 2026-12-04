@@ -8,10 +8,11 @@ const Model = (() => {
   // 특검 최종 브리핑 기소 인원 [발표 인원, 설명, 그중 법인 수] — 특검 칩은 '그 특검이 기소한 사람'만 셈(법인 제외)
   //  · 다른 기관이 기소한 재판(기록의 indictedBy)은 지도에는 함께 수록하되 특검 기소 인원에서는 뺌 (2026-12-02)
   const AGENCY_TOTALS = {
-    '내란특검': [27, '출범 전 기소 제외 발표 · 출범 전 검찰·군검찰 기소 인물 포함 수록', 0],
-    '김건희 특검': [66, '법인 1곳 포함 · 기소 연인원 76명', 1],
+    //  · 설명은 '출처·보도' 창에 그대로 붙는 덧말 (2026-12-04 쉬운 말로 다시 씀 — 발표 인원과의 차이는 dialogs.js가 계산해 문장으로)
+    '내란특검': [27, '', 0],
+    '김건희 특검': [66, '기소 연인원(사건별로 센 수)은 76명', 1],
     '해병대 특검': [33, '', 0],
-    '종합특검': [58, '법인 21그램 포함', 1],
+    '종합특검': [58, '빠진 법인은 21그램', 1],
   };
   // 내란 본류 핵심 피고인 (명시적 기록이 없어도 본류로 연결)
   const CORE_LEADERS = ['yoon', 'kim'];
@@ -195,14 +196,25 @@ const Model = (() => {
   //  예) 박정훈 항명 사건 = 군검찰 기소 · 특검이 넘겨받음 / 창원 공천 사건 = 창원지검 기소 · 검찰이 공소 유지
   const byLabel = r => !r || !r.indictedBy ? '' : `${r.indictedBy} 기소 · ${r.heldBy === '특검' ? '특검이 넘겨받은 재판' : `${r.heldBy || r.indictedBy}이 공소 유지`}`;
   // 특검별 인원: indicted = 그 특검이 기소한 사람(칩·출처 창의 숫자), total = 지도에 함께 수록한 사람
+  //  others = 지도·목록에는 있지만 숫자에서 뺀 사람 [{ name, by: 기소한 기관 }] — 칩 설명·출처 창에서 이름으로 알림 (2026-12-04)
   function agencyCount(agency) {
     const total = people.filter(p => p.agencies.includes(agency));
-    return { total: total.length, indicted: total.filter(p => p.records.some(r => r.agency === agency && !r.indictedBy)).length };
+    const isIndicted = p => p.records.some(r => r.agency === agency && !r.indictedBy);
+    const others = total.filter(p => !isIndicted(p)).map(p => ({ name: p.name, by: (p.records.find(r => r.agency === agency && r.indictedBy) || {}).indictedBy || '다른 기관' }));
+    return { total: total.length, indicted: total.length - others.length, others };
   }
+  // '박정훈은' / '김 모 씨는' — 이름 끝 받침에 맞춘 조사 (괄호 등으로 끝나면 '은(는)')
+  const topic = name => { const c = String(name).trim().slice(-1).charCodeAt(0); return c >= 0xAC00 && c <= 0xD7A3 ? ((c - 0xAC00) % 28 ? '은' : '는') : '은(는)'; };
+  // 칩·출처 창에 쓰는 '숫자에서 뺀 사람' 한 문장: '박정훈은 군검찰이 기소한 재판이라'
+  const othersPhrase = others => {
+    const by = [...new Set(others.map(o => o.by))].join('·');
+    const names = others.map(o => o.name).join('·');
+    return `${names}${topic(others[others.length - 1].name)} ${by}이 기소한 재판이라`;
+  };
 
   return {
     people, get, ROOT_ID, AGENCY_TOTALS, agencies, sources: catalogSources,
-    linkLabel, linkCases, triedTogether, trialmates, separateTrial, sameTrialRec, search, filterPeople, sharedCases, agencyRoot,
+    linkLabel, linkCases, triedTogether, trialmates, separateTrial, sameTrialRec, search, filterPeople, sharedCases, agencyRoot, othersPhrase,
     byLabel, agencyCount,
   };
 })();

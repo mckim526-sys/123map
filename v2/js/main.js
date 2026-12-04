@@ -23,8 +23,10 @@
     // 특검 칩 숫자 = 그 특검이 기소한 사람 (다른 기관 기소로 함께 수록한 사람은 빼고, 낭독기에는 함께 알림 · 2026-12-02)
     const c = a === 'all' ? null : Model.agencyCount(a);
     const n = c ? c.indicted : Model.people.length;
-    const label = c ? `${name} 특검 기소 ${n}명${c.total > n ? `, 다른 기관 기소 ${c.total - n}명 함께 수록` : ''}` : `${name} ${n}명`;
-    return `<button data-agency="${esc(a)}" aria-pressed="${a === 'all'}" class="${a === 'all' ? 'is-active' : ''}" aria-label="${esc(label)}"${c && c.total > n ? ` title="${esc(`특검 기소 ${n}명 · 다른 기관 기소 ${c.total - n}명 함께 수록`)}"` : ''}>${esc(name)}<small class="chips__n" aria-hidden="true">${n}</small></button>`;
+    //  · 숫자에서 뺀 사람이 있으면 이름을 대고 '목록에는 함께 나온다'고 알림 (칩은 33인데 목록은 34명이라 헷갈리지 않게 · 2026-12-04)
+    const extra = c && c.others.length ? `${Model.othersPhrase(c.others)} 숫자에서 빼고 목록에는 함께 보여 줍니다` : '';
+    const label = c ? `${name} 기소 ${n}명${extra ? `. ${extra}` : ''}` : `${name} ${n}명`;
+    return `<button data-agency="${esc(a)}" aria-pressed="${a === 'all'}" class="${a === 'all' ? 'is-active' : ''}" aria-label="${esc(label)}"${extra ? ` title="${esc(`${name} 기소 ${n}명 · ${extra}`)}"` : ''}>${esc(name)}<small class="chips__n" aria-hidden="true">${n}</small></button>`;
   }).join('');
   $('[data-bind="total"]').textContent = Model.people.length;
 

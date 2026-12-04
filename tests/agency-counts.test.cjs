@@ -40,3 +40,11 @@ test('trials the special counsel took over stay on the map with their prosecutin
   // 특검이 맡지 않은 사건(검찰 기소·공소 유지)은 수록하지 않음 — 2026-12-02 창원 공천 사건(명태균·김영선·김태열) 사용자 결정으로 뺌
   for (const p of Model.people) for (const r of p.records) assert.ok(Model.agencies.includes(r.agency), `${p.name} · ${r.label}: 특검이 아닌 '${r.agency}'`);
 });
+
+test('people left out of a chip number are named in the explanation (2026-12-04)', () => {
+  // 해병대 특검 칩은 33명인데 목록에는 박정훈까지 34명이 나옴 → 칩·출처 창 설명이 이름을 대고 이유를 알려야 함
+  const c = Model.agencyCount('해병대 특검');
+  assert.equal(c.total - c.indicted, c.others.length);
+  assert.deepEqual([...c.others].map(o => o.name), ['박정훈']); // vm 안에서 만든 배열이라 이쪽 배열로 바꿔 비교
+  assert.equal(Model.othersPhrase(c.others), '박정훈은 군검찰이 기소한 재판이라');
+});
