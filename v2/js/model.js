@@ -196,25 +196,17 @@ const Model = (() => {
   //  예) 박정훈 항명 사건 = 군검찰 기소 · 특검이 넘겨받음 / 창원 공천 사건 = 창원지검 기소 · 검찰이 공소 유지
   const byLabel = r => !r || !r.indictedBy ? '' : `${r.indictedBy} 기소 · ${r.heldBy === '특검' ? '특검이 넘겨받은 재판' : `${r.heldBy || r.indictedBy}이 공소 유지`}`;
   // 특검별 인원: indicted = 그 특검이 기소한 사람(칩·출처 창의 숫자), total = 지도에 함께 수록한 사람
-  //  others = 지도·목록에는 있지만 숫자에서 뺀 사람 [{ name, by: 기소한 기관 }] — 칩 설명·출처 창에서 이름으로 알림 (2026-12-04)
+  //  others = 지도·목록에는 있지만 숫자에서 뺀 사람 [{ name, by: 기소한 기관 }] (2026-12-04 · 화면에는 이름을 따로 적지 않음 — 사용자 요청)
   function agencyCount(agency) {
     const total = people.filter(p => p.agencies.includes(agency));
     const isIndicted = p => p.records.some(r => r.agency === agency && !r.indictedBy);
     const others = total.filter(p => !isIndicted(p)).map(p => ({ name: p.name, by: (p.records.find(r => r.agency === agency && r.indictedBy) || {}).indictedBy || '다른 기관' }));
     return { total: total.length, indicted: total.length - others.length, others };
   }
-  // '박정훈은' / '김 모 씨는' — 이름 끝 받침에 맞춘 조사 (괄호 등으로 끝나면 '은(는)')
-  const topic = name => { const c = String(name).trim().slice(-1).charCodeAt(0); return c >= 0xAC00 && c <= 0xD7A3 ? ((c - 0xAC00) % 28 ? '은' : '는') : '은(는)'; };
-  // 칩·출처 창에 쓰는 '숫자에서 뺀 사람' 한 문장: '박정훈은 군검찰이 기소한 재판이라'
-  const othersPhrase = others => {
-    const by = [...new Set(others.map(o => o.by))].join('·');
-    const names = others.map(o => o.name).join('·');
-    return `${names}${topic(others[others.length - 1].name)} ${by}이 기소한 재판이라`;
-  };
 
   return {
     people, get, ROOT_ID, AGENCY_TOTALS, agencies, sources: catalogSources,
-    linkLabel, linkCases, triedTogether, trialmates, separateTrial, sameTrialRec, search, filterPeople, sharedCases, agencyRoot, othersPhrase,
+    linkLabel, linkCases, triedTogether, trialmates, separateTrial, sameTrialRec, search, filterPeople, sharedCases, agencyRoot,
     byLabel, agencyCount,
   };
 })();

@@ -41,10 +41,9 @@ test('trials the special counsel took over stay on the map with their prosecutin
   for (const p of Model.people) for (const r of p.records) assert.ok(Model.agencies.includes(r.agency), `${p.name} · ${r.label}: 특검이 아닌 '${r.agency}'`);
 });
 
-test('people left out of a chip number are named in the explanation (2026-12-04)', () => {
-  // 해병대 특검 칩은 33명인데 목록에는 박정훈까지 34명이 나옴 → 칩·출처 창 설명이 이름을 대고 이유를 알려야 함
+test('agencyCount lists the people left out of a chip number (2026-12-04)', () => {
+  // 해병대 특검 칩은 33명, 목록에는 박정훈까지 34명 (칩·출처 창 숫자 아래에는 따로 적지 않음 — 사용자 요청)
   const c = Model.agencyCount('해병대 특검');
   assert.equal(c.total - c.indicted, c.others.length);
-  assert.deepEqual([...c.others].map(o => o.name), ['박정훈']); // vm 안에서 만든 배열이라 이쪽 배열로 바꿔 비교
-  assert.equal(Model.othersPhrase(c.others), '박정훈은 군검찰이 기소한 재판이라');
+  assert.deepEqual([...c.others].map(o => `${o.name}:${o.by}`), ['박정훈:군검찰']); // vm 안에서 만든 배열이라 이쪽 배열로 바꿔 비교
 });
