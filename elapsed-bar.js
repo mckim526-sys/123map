@@ -26,7 +26,7 @@
 @media (prefers-reduced-motion: reduce) { .appbar__clock .brand-time.bt .bt-dot { animation: none; } }`;
     document.head.appendChild(css);
   }
-  // data-title이 있으면 로고 오른쪽에 제목(처음 화면 clock.html의 'MBC 12.3 재판지도', 2026-12-03 사용자 요청 · 놓는 자리는 clock.css)
+  // data-title이 있으면 로고 오른쪽에 제목(처음 화면 clock.html의 '12·3 재판 지도', 2026-12-03 사용자 요청 · 2026-12-06 사내판 표기로 · 놓는 자리는 clock.css)
   els.forEach(el => {
     const img = `<img class="brand-logo" src="${logo}" alt="MBC" width="118" height="34">`;
     const title = el.dataset.title;
