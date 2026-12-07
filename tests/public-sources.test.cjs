@@ -15,6 +15,31 @@ test('reader article links contain MBC originals only', () => {
   for (const [, url] of data.data.catalogSources) assert.ok(allowed(url), 'non-MBC catalog link');
 });
 
+// MBC 기사 주소 끝 번호(…/기사번호_코드.html)는 섹션·연도마다 PC판 코드가 있고, 코드+1은 AMP(모바일) 화면이다.
+// 예: replay/2026/nwdesk 37004(PC) · 37005(AMP). 검색 결과에서 AMP 주소를 그대로 가져오면 PC에서도 모바일 화면으로 열림
+// (2026-12-07 사용자 지적 — 22건을 페이지의 canonical(PC) 주소로 바꿈). 확인한 AMP 코드와, 같은 섹션에 코드와 코드+1이 함께 있는 경우를 막음
+const MBC_AMP_CODES = new Set([35667, 36200, 36432, 36439, 36516, 36712, 36719, 36770, 36777, 36791, 36800, 36808, 36833, 36912, 36919, 36968, 36975, 36982, 36990, 37005, 37013]);
+test('MBC article links use the PC page, not the AMP (mobile) page', () => {
+  const urls = [];
+  for (const person of data.data.persons) for (const record of person.records) {
+    for (const news of record.news || []) urls.push([`${person.id}/${record.id}`, news.url]);
+  }
+  for (const [label, url] of data.data.catalogSources) urls.push([`catalog ${label}`, url]);
+  const codes = new Map();
+  for (const [where, url] of urls) {
+    const m = new URL(url).pathname.match(/^\/(news|replay)\/(\d{4})\/([a-z0-9]+)\/article\/\d+_(\d+)\.html$/);
+    if (!m) continue;
+    const code = Number(m[4]);
+    assert.ok(!MBC_AMP_CODES.has(code), `${where}: AMP(모바일) 주소 ${url} — 끝 번호를 ${code - 1}로 (페이지의 canonical 주소)`);
+    const key = `${m[1]}/${m[2]}/${m[3]}`;
+    if (!codes.has(key)) codes.set(key, new Set());
+    codes.get(key).add(code);
+  }
+  for (const [key, set] of codes) for (const code of set) {
+    assert.ok(!set.has(code - 1), `${key}: 코드 ${code - 1}와 ${code}가 함께 있음 — ${code}는 AMP(모바일) 주소일 수 있음`);
+  }
+});
+
 test('private verification source URLs are absent from public data bytes', () => {
   for (const url of source.match(/https?:[^"\s]+/g) || []) {
     const host = new URL(url).hostname;
