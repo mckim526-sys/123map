@@ -1,6 +1,7 @@
 // Reader-facing record of what changed on the site. Add one plain-language line per published change
 // (newest first). The "recently checked trials" list below it is built automatically from lastChecked.
 const SITE_CHANGES = [
+  ["2026-12-09", "이상민 상고심에 구속기간 만료 예정일과 선고일 공지 여부를 구분해 적고 MBC 뉴스데스크 보도를 연결했습니다."],
   ["2026-12-08", "평양 무인기 사건 피고인 4명의 상고와 이종섭 호주대사 임명·출국 사건 항소심 첫 공판을 반영했습니다."],
   ["2026-12-07", "윤석열의 평양 무인기 사건 상고와 헌법재판관 임명 사건 4명, 언론사 단전·단수 사건 2명의 항소를 반영했습니다."],
   ['2026-12-07', "MBC 기사 링크 22개가 모바일(AMP) 화면 주소로 걸려 있어 PC에서도 모바일 화면으로 열리던 것을 PC판 주소로 바로잡았습니다."],
