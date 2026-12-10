@@ -55,6 +55,49 @@ test("stale.js: '1월 2일' inside '11월 2일' is not treated as the same date"
   assert.equal(r.status, '1심 · 11월 2일 공판준비기일 예정');
 });
 
+// 2026-12-10 사용자 요청: 선고·결심이 아닌 보통 공판은 지나도 '결과 확인 중'이 아니라 '1심 재판 중' (따로 나올 결과가 없음)
+test("stale.js: past routine hearings read as '재판 중' (stage) and '공판' (extra schedule), badge becomes '1심 재판 중'", () => {
+  const r = rec({
+    status: '1심 첫 공판 진행 · 12월 2일 다음 공판 예정',
+    note: '12월 2일 공판 예정입니다.',
+    stages: [['공판 예정', '서울중앙지법 형사합의27부 · 2025고합1566', '2026.11.30 14:10 예정'], ['미도달 확인 당시', '', ''], ['미도달 확인 당시', '', '']],
+    next: [['다음 공판 예정', '서울중앙지법', '2026.12.02 10:10 예정', '1심'], ['공판 예정', '서울중앙지법', '2026.12.11 10:10 예정', '1심']],
+  });
+  run('stale.js', [{id: 'a', records: [r]}]);
+  assert.equal(r.stages[0][0], '재판 중');
+  assert.equal(r.stages[0].held, '공판');
+  assert.equal(r.stages[0][2], '2026.11.30 14:10');
+  assert.equal(r.next[0][0], '공판');                 // 지난 기일 기록: '다음'·'예정'을 뗌
+  assert.equal(r.next[1][0], '공판 예정');            // 앞으로의 기일은 그대로
+  assert.equal(r.status, '1심 재판 중');               // 지난 절차 조각('1심 첫 공판 진행')도 뺌
+  assert.equal(r.note, '12월 2일 공판 예정이었습니다.');
+});
+
+test("stale.js: routine badge keeps unrelated facts; 결심·선고 keep '결과 확인 중'; progress label follows", () => {
+  const a = rec({
+    status: '구속 기소 · 12월 1일 두 번째 공판준비기일 예정',
+    stages: [['두 번째 공판준비기일 예정', '서울중앙지법', '2026.12.01 예정'], ['판단 전', '', ''], ['판단 전', '', '']],
+  });
+  const b = rec({
+    status: '1심 공판 진행 · 12월 3일 결심 예정',
+    stages: [['공판 진행 · 결심 예정', '서울중앙지법', '2026.12.03 예정'], ['판단 전', '', ''], ['판단 전', '', '']],
+  });
+  const c = rec({
+    status: '파기환송심 · 12월 4일 첫 공판 예정',
+    progress: {stage: 2, phase: 'ongoing', label: '파기환송심 · 12월 4일 첫 공판 예정'},
+    stages: [['징역 1년', '', '2025.01.01'], ['파기환송', '', '2026.06.01'], ['판단 전', '', '']],
+    next: [['환송심 첫 공판 예정', '서울고법', '2026.12.04 예정', '환송심']],
+  });
+  run('stale.js', [{id: 'a', records: [a, b, c]}]);
+  assert.equal(a.stages[0][0], '재판 중');
+  assert.equal(a.status, '구속 기소 · 1심 재판 중');
+  assert.equal(b.stages[0][0], '결과 확인 중');
+  assert.equal(b.status, '1심 공판 진행 · 12월 3일 결심 결과 확인 중');
+  assert.equal(c.next[0][0], '환송심 첫 공판');
+  assert.equal(c.status, '파기환송심 재판 중');
+  assert.equal(c.progress.label, '파기환송심 재판 중');
+});
+
 test('upcoming.js: merged appeal (2026노648) is one row, people are unique, times come from the court field and sort by minutes', () => {
   const stage = (court, date) => [['무기징역', '서울중앙지법', '2026.02.19'], ['선고 예정', court, date], ['판단 전', '', '']];
   const persons = [

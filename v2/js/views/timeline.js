@@ -54,7 +54,7 @@ const TimelineView = (() => {
         if (!upcoming && (/보도|제출|배당/.test(day) || FILING.test(result))) return;
         const finality = NO_APPEAL.test(result) && (hasFinality(result) || hasFinality(r.status));
         if (!finality && /없음|포기|취하/.test(result) && !/징역|금고|벌금|무죄|유죄/.test(result)) return;
-        const text = finality && !hasFinality(result) ? r.status : result;
+        const text = finality && !hasFinality(result) ? r.status : s.held || result; // 지난 보통 공판은 '공판'(stale.js가 심급 칸을 '재판 중'으로 바꿔도)
         const stage = finality ? result.startsWith('항소') ? '1심' : '2심' : stageLabel;
         const time = hearingTime([day, court, result]);
         const caseOnly = s[4] === 'case';

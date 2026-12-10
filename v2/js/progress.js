@@ -1,7 +1,7 @@
 // 재판 진행 단계: 기록된 마지막 절차 단계만 표시하고, 상소를 예측하지 않습니다.
 const Progress = (() => {
   const UNCERTAIN = /미확인|확인 중|대조 중|여부/;
-  const PROCEDURE = /징역|벌금|무죄|유죄|공소기각|집행유예|공판|결심|구형|변론 종결|선고 예정|심리 예정|심리 중|심리 확인|상고 제출|항소 제기|상고 제기|원심 확정/;
+  const PROCEDURE = /징역|벌금|무죄|유죄|공소기각|집행유예|공판|재판 중|결심|구형|변론 종결|선고 예정|심리 예정|심리 중|심리 확인|상고 제출|항소 제기|상고 제기|원심 확정/;
   const isFinal = t => /확정/.test(t) && !/확정\s*(여부|미확인|전)|미확정/.test(t);
   const namedFinalStage = t => Number((t.match(/([123])심\s*확정/) || t.match(/([123])심[^·]*확정/))?.[1] || 0);
 
@@ -38,7 +38,7 @@ const Progress = (() => {
     const stage = Math.max(...reached, ...mentioned, 0);
     if (!stage) return { stage: null, phase: 'unknown', label: '진행 심급 확인 중' };
     const ctx = status + ' ' + (stages[stage - 1] || '');
-    const phase = /공판|결심|구형|변론 종결|선고 예정|심리|재판 중단/.test(ctx) ? 'ongoing' : 'decided';
+    const phase = /공판|결심|구형|변론 종결|선고 예정|심리|재판 중/.test(ctx) ? 'ongoing' : 'decided';
     return {
       stage, phase,
       label: `${stageName(stage)} · ${phase === 'ongoing' ? '진행 경과 확인' : '판단 확인'}${UNCERTAIN.test(status) ? ' / 후속 경과 확인 중' : ''}`,

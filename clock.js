@@ -31,7 +31,7 @@
     ids.delete(p.id);
     return [p.id, ...ids];
   }
-  const decided = s => s && s[0] && (/확정/.test(s[0]) || !/미확인|미도달|판단 전|대기|진행 중|확인 중|없음/.test(s[0]));
+  const decided = s => s && s[0] && (/확정/.test(s[0]) || !/미확인|미도달|판단 전|대기|진행 중|재판 중|확인 중|없음/.test(s[0]));
   // 확정 문구에 형량이 없으면('상고 기각 · 원심 확정') 앞 심급 형량으로 '○○ 확정' (v2/js/util.js finalVerdict와 같은 규칙)
   const SENTENCE = /징역|금고|벌금|무죄|공소기각|집행유예|선고유예|무기|사형|면소|자격정지|추징/;
   function finalVerdict(st, i) {

@@ -1,7 +1,11 @@
 // 날짜가 지난 '예정' 일정을 화면에서만 '결과 확인 중'으로 바꿔 보여 줌 (reader-data.js 파일은 그대로).
 // 정기 갱신(평일 22시)이 늦거나 빠져도 이미 지난 선고·공판이 '예정'으로 보이지 않게 하는 안전장치.
 //  · 기준: 한국 시간 오늘. 어제 이전 '예정'은 바꾸고, 오늘 '예정'은 시각이 적혀 있으면 그 시각 + 2시간이 지난 뒤 바꿈(시각이 없으면 그날 밤 갱신 전까지 그대로)
-//  · 심급 칸·추가 일정: '선고 예정' → '선고 결과 확인 중', 그 밖의 '…예정' → '결과 확인 중' · 날짜 칸의 '예정' 글자는 뗌
+//  · 심급 칸·추가 일정: '선고 예정' → '선고 결과 확인 중', 결심·구형 → '결과 확인 중' · 날짜 칸의 '예정' 글자는 뗌
+//  · 선고·결심이 아닌 보통 공판·공판준비기일(2026-12-10 사용자 요청: 지나도 따로 나올 결과가 없음):
+//    심급 칸은 '재판 중'(화면에서 '1심 재판 중'), 추가 일정은 '예정'만 뗀 '공판'·'첫 공판' 등(지난 기일 기록) ·
+//    상태 배지·진행 표시의 'M월 D일 …공판 예정'은 '1심 재판 중'으로 바꾸고 '1심 첫 공판 진행' 같은 지난 절차 조각은 뺌 ·
+//    원래 기일 이름은 s.held에 남김(타임라인은 '1심 공판'으로)
 //  · 같은 기록의 상태 배지(status)·진행 표시(progress.label)·메모(note)에 그 날짜('M월 D일 …예정')가 있으면 함께 고침
 //    (배지만 '12월 4일 선고 예정'으로 남아 심급 칸과 어긋나지 않게). 메모는 '…예정입니다' → '…예정이었습니다'
 //  · 데이터 원본 값은 s.scheduled에 남김 (필요하면 화면에서 참고)
@@ -50,30 +54,61 @@
   };
   const isPast = (d, s) => d < today || (d === today && minuteOf(s) !== null && nowMin >= minuteOf(s) + 120);
   const after = (mid, md) => md + (/선고/.test(mid) ? ' 선고 결과 확인 중' : mid.trim() ? ` ${mid.trim()} 결과 확인 중` : ' 결과 확인 중');
+  // 결과가 따로 나오는 기일(선고·결심·구형·판결)인지 · 아니면 보통 공판(지나면 '재판 중')
+  const DECISIVE = /선고|결심|구형|판결/;
+  const STAGE_WORD = /^(?:[123]심|항소심|상고심|파기환송심|환송심|대법원)/;
+  // 상태 배지에서 지난 보통 공판과 함께 빼는 절차 조각: '1심', '1심 첫 공판 진행', '1심 공판준비 종결', '1심 공판 진행 중'
+  const ROUTINE_SEG = /^(?:[123]심|항소심|상고심|파기환송심|환송심)?\s*(?:(?:첫|다음|두 번째|세 번째|네 번째)\s*)?(?:공판준비기일|공판준비|준비기일|공판)?\s*(?:진행|종결)?\s*(?:중)?$/;
+  const stageLabel = i => (i === 2 ? '대법원' : i >= 0 ? `${i + 1}심` : '');
+  const going = label => (label ? `${label} 재판 중` : '재판 중');
+  const heldName = t => String(t || '').replace(/\s*예정/g, '').replace(/(^|·\s*)다음\s+/g, '$1').trim() || '공판';
+  // 배지·진행 표시의 'M월 D일 …예정'(보통 공판)을 '1심 재판 중'으로, 지난 절차 조각은 뺌 (날짜가 없으면 그대로)
+  function routineBadge(text, md, label) {
+    const dated = new RegExp(`(^|\\D)${md}[^·,]*?\\s*예정`);
+    const segs = text.split(/\s*·\s*/);
+    const at = segs.findIndex(x => dated.test(x));
+    if (at < 0) return text;
+    const lead = ((segs.find(x => STAGE_WORD.test(x)) || '').match(STAGE_WORD) || [label])[0];
+    const out = [];
+    segs.forEach((x, k) => {
+      const y = k === at ? x.replace(dated, (all, pre) => pre + going(lead)) : x;
+      if ((k === at || !ROUTINE_SEG.test(y.trim())) && !out.includes(y)) out.push(y);
+    });
+    return out.join(' · ');
+  }
   persons.forEach(p => (p.records || []).forEach(r => {
     const past = [];   // 바꾼 일정의 [날짜, 심급 번호(추가 일정은 -1)]
     [...(r.stages || []).map((s, i) => [s, i]), ...(r.next || []).map(s => [s, -1])].forEach(([s, i]) => {
       if (!Array.isArray(s)) return;
       const d = (String(s[2] || '').match(/\d{4}\.\d{2}\.\d{2}/) || [])[0];
       if (!d || !isPast(d, s) || !/예정/.test(String(s[0] || '') + String(s[2] || ''))) return;
+      const routine = !DECISIVE.test(`${s[0] || ''} ${s[2] || ''}`);
       s.scheduled = [s[0], s[2]];
-      s[0] = /선고/.test(s[0] || '') ? '선고 결과 확인 중' : '결과 확인 중';
+      if (routine) {
+        s.held = heldName(s[0]);
+        s[0] = i < 0 ? s.held : '재판 중';
+      } else s[0] = /선고/.test(s[0] || '') ? '선고 결과 확인 중' : '결과 확인 중';
       s[2] = String(s[2]).replace(/\s*예정/g, '').trim();
-      past.push([d, i]);
+      past.push([d, i, routine, i < 0 ? String(s[3] || '') : stageLabel(i)]);
     });
     if (!past.length) return;
-    past.forEach(([d]) => {
+    past.forEach(([d, , routine, label]) => {
       const [, m, dd] = d.split('.'), md = `${+m}월 ${+dd}일`;
       // 앞 숫자에 붙은 경우(11월 2일 안의 '1월 2일')는 건너뜀 · 문장·조각 경계(·, ,) 안에서만
       // (옛 아이폰 사파리가 모르는 정규식 뒤보기 대신 앞 글자를 그룹으로 잡아 그대로 되돌려 씀)
       const inBadge = new RegExp(`(^|\\D)${md}([^·,]*?)\\s*예정`, 'g');
-      if (typeof r.status === 'string') r.status = r.status.replace(inBadge, (all, pre, mid) => pre + after(mid, md));
+      if (typeof r.status === 'string') {
+        r.status = routine ? routineBadge(r.status, md, label) : r.status.replace(inBadge, (all, pre, mid) => pre + after(mid, md));
+      }
+      if (r.progress && typeof r.progress.label === 'string' && routine) r.progress.label = routineBadge(r.progress.label, md, label);
       if (typeof r.note === 'string') r.note = r.note.replace(new RegExp(`(^|\\D)(${md}[^.]*?)예정입니다`, 'g'), '$1$2예정이었습니다');
     });
-    // 진행 표시: 바뀐 심급과 같은 단계의 '…예정'
+    // 진행 표시: 바뀐 심급과 같은 단계의 '…예정' (선고·결심은 '결과 확인 중', 보통 공판은 '1심 재판 중')
     const pr = r.progress;
-    if (pr && typeof pr.label === 'string' && past.some(([, i]) => i + 1 === pr.stage)) {
-      pr.label = pr.label.replace(/선고\s*예정/, '선고 결과 확인 중').replace(/\S*\s*예정/, '결과 확인 중');
+    const same = past.filter(([, i]) => i + 1 === pr?.stage);
+    if (pr && typeof pr.label === 'string' && same.length) {
+      if (same.some(x => !x[2])) pr.label = pr.label.replace(/선고\s*예정/, '선고 결과 확인 중').replace(/\S*\s*예정/, '결과 확인 중');
+      else if (/예정/.test(pr.label) && !DECISIVE.test(pr.label)) pr.label = going(stageLabel(pr.stage - 1));
     }
   }));
 })();
