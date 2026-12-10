@@ -67,6 +67,7 @@ test("stale.js: past routine hearings read as '재판 중' (stage) and '공판' 
   assert.equal(r.stages[0][0], '재판 중');
   assert.equal(r.stages[0].held, '공판');
   assert.equal(r.stages[0][2], '2026.11.30 14:10');
+  assert.equal(r.stages[0].heldOn, '2026.12.02 10:10');  // 상세 화면의 심급 날짜는 가장 최근에 열린 공판
   assert.equal(r.next[0][0], '공판');                 // 지난 기일 기록: '다음'·'예정'을 뗌
   assert.equal(r.next[1][0], '공판 예정');            // 앞으로의 기일은 그대로
   assert.equal(r.status, '1심 재판 중');               // 지난 절차 조각('1심 첫 공판 진행')도 뺌

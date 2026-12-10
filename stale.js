@@ -5,7 +5,8 @@
 //  · 선고·결심이 아닌 보통 공판·공판준비기일(2026-12-10 사용자 요청: 지나도 따로 나올 결과가 없음):
 //    심급 칸은 '재판 중'(화면에서 '1심 재판 중'), 추가 일정은 '예정'만 뗀 '공판'·'첫 공판' 등(지난 기일 기록) ·
 //    상태 배지·진행 표시의 'M월 D일 …공판 예정'은 '1심 재판 중'으로 바꾸고 '1심 첫 공판 진행' 같은 지난 절차 조각은 뺌 ·
-//    원래 기일 이름은 s.held에 남김(타임라인은 '1심 공판'으로)
+//    원래 기일 이름은 s.held에 남김(타임라인은 '1심 공판'으로) · '재판 중' 칸의 날짜는 가장 최근 공판(s.heldOn) ·
+//    상세 화면은 지난 보통 공판 줄을 감춤(v2/js/views/detail.js)
 //  · 같은 기록의 상태 배지(status)·진행 표시(progress.label)·메모(note)에 그 날짜('M월 D일 …예정')가 있으면 함께 고침
 //    (배지만 '12월 4일 선고 예정'으로 남아 심급 칸과 어긋나지 않게). 메모는 '…예정입니다' → '…예정이었습니다'
 //  · 데이터 원본 값은 s.scheduled에 남김 (필요하면 화면에서 참고)
@@ -92,6 +93,14 @@
       past.push([d, i, routine, i < 0 ? String(s[3] || '') : stageLabel(i)]);
     });
     if (!past.length) return;
+    // '재판 중'이 된 심급 칸의 날짜는 가장 최근에 열린 공판으로(같은 심급의 지난 추가 일정까지 봄) — s.heldOn, 상세 화면이 씀 (2026-12-10 사용자 요청)
+    r.stages.forEach((s, i) => {
+      if (!Array.isArray(s) || !s.held) return;
+      const label = stageLabel(i);
+      const latest = [s, ...(r.next || []).filter(n => Array.isArray(n) && n.held && (!n[3] || n[3] === label))]
+        .map(x => String(x[2] || '')).reduce((a, b) => (b.slice(0, 10) > a.slice(0, 10) ? b : a));
+      if (latest !== s[2]) s.heldOn = latest;
+    });
     past.forEach(([d, , routine, label]) => {
       const [, m, dd] = d.split('.'), md = `${+m}월 ${+dd}일`;
       // 앞 숫자에 붙은 경우(11월 2일 안의 '1월 2일')는 건너뜀 · 문장·조각 경계(·, ,) 안에서만
