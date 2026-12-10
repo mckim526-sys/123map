@@ -79,7 +79,7 @@ const DetailView = (() => {
   function verdictTimeline(record) {
     const prog = Progress.of(record);
     const finality = finalityNotice(record.stages, prog);
-    const remand = isRemanded(record); // 1·2심·대법원은 모두 끝남 → '현재'는 아래 환송심 일정에 붙임
+    const remand = isRemanded(record); // 1·2심·대법원은 모두 끝남 (환송심은 아래 추가 일정 줄)
     const rows = [0, 1, 2].map(i => {
       const s = record.stages[i] || ['', '', ''];
       const n = i + 1;
@@ -91,7 +91,7 @@ const DetailView = (() => {
     const items = rows.map(({ s, n, state }, i) => {
       const next = rows[i + 1];
       const link = !next || next.state === 'skip' ? '' : ['done', 'current', 'final'].includes(next.state) ? 'link-on' : 'link-pending';
-      const tag = { current: '현재', final: '확정' }[state];
+      const tag = { final: '확정' }[state]; // '현재' 글자는 뺌 — 파란 동그라미가 지금 심급을 보여 줌 (2026-12-10 사용자 요청)
       const when = splitWhen(s.heldOn || s[2]); // '재판 중'이면 가장 최근에 열린 공판 날짜 (stale.js)
       const view = stageView(record.stages, n - 1);
       if (view.filed) { when.date = `${view.filed} ${when.date}`; when.extra = when.extra.replace(/^(상고|항소)\s*(제기|제출)$/, ''); } // '대법원 상고 2026.10.22'
@@ -122,7 +122,7 @@ const DetailView = (() => {
     });
   }
 
-  function additionalSchedule([text, court, date, stage, scope], current = false) {
+  function additionalSchedule([text, court, date, stage, scope]) {
     const label = (text || '').trim();
     const when = (date || '').trim();
     const dateTime = when.match(/\b\d{1,2}:\d{2}\b/)?.[0];
@@ -133,7 +133,7 @@ const DetailView = (() => {
     const dateLabel = [when.replace(/\s*예정$/, ''), !dateTime && courtTime].filter(Boolean).join(' ');
     const event = [stage && !label.startsWith(stage) ? stage : '', label,
       /예정$/.test(when) && !label.includes('예정') ? '예정' : ''].filter(Boolean).join(' ');
-    const summary = esc([dateLabel, event].filter(Boolean).join(' · ')) + (current ? ' <span class="verdict__tag">현재</span>' : '');
+    const summary = esc([dateLabel, event].filter(Boolean).join(' · '));
     return `<div class="case-schedule caption">
       ${courtParts.length ? `<details><summary>${summary}</summary><p>${esc(courtParts.join(' · '))}</p></details>` : `<p>${summary}</p>`}
       ${scope === 'case' ? '<p>사건 기일 · 출석 대상 미확인</p>' : ''}
@@ -349,7 +349,7 @@ const DetailView = (() => {
           ${record.lastChecked ? `<span class="caption">정보 확인 ${esc(record.lastChecked)}</span>` : ''}
         </div>
         ${verdictTimeline(record)}
-        ${shownSchedule(record).map((n, k, all) => additionalSchedule(n, isRemanded(record) && k === all.findIndex(x => /환송/.test((x[3] || '') + (x[0] || ''))))).join('')}
+        ${shownSchedule(record).map(n => additionalSchedule(n)).join('')}
         ${'' /* 사내판: '재판부별 판단' 단추는 웹·모바일 모두 뺌 (혐의별 판단이 상세에 바로 보이므로) */}
       </section>
       ${defendants(person, record)}
