@@ -1,6 +1,7 @@
 // Reader-facing record of what changed on the site. Add one plain-language line per published change
 // (newest first). The "recently checked trials" list below it is built automatically from lastChecked.
 const SITE_CHANGES = [
+  ["2026-12-11", "대법원이 이상민 전 장관의 14일 상고심 선고 생중계를 허가해 MBC 보도와 함께 반영했습니다."],
   ["2026-12-10", "이상민 대법원 선고 예정일(14일)과 나경원 등 4명의 변경된 첫 공판일(17일)을 반영했습니다."],
   ['2026-12-10', "날짜가 지난 보통 공판은 '결과 확인 중' 대신 '1심 재판 중'으로 보이게 했습니다. 심급 옆 날짜는 가장 최근에 열린 공판 날짜로 바꾸고, 지난 공판 일정 줄과 심급 옆 '현재' 표시는 재판 상세에서 뺐습니다. 선고·결심처럼 결과가 나오는 기일만 '결과 확인 중'으로 표시합니다."],
   ["2026-12-09", "이상민 상고심에 구속기간 만료 예정일과 선고일 공지 여부를 구분해 적고 MBC 뉴스데스크 보도를 연결했습니다."],
