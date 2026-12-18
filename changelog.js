@@ -1,6 +1,7 @@
 // Reader-facing record of what changed on the site. Add one plain-language line per published change
 // (newest first). The "recently checked trials" list below it is built automatically from lastChecked.
 const SITE_CHANGES = [
+  ["2026-12-18", "임성근의 국회 위증 사건 무죄 취지 파기환송과 김민정·염보현의 박정훈 구속영장 작성·감금 혐의 무죄 확정을 반영했습니다."],
   ["2026-12-17", "윤석열 체포영장 집행 방해 혐의로 기소된 의원 4명의 첫 공판과 공소장 변경, 다음 증인신문 기일을 반영했습니다."],
   ["2026-12-16", "김화동과 유균혜·이갑준 사건의 항소심 단계와 군 지휘관 5명 항소심의 변경된 증인신문 일정을 반영했습니다."],
   ["2026-12-15", "정보사 요원 명단 누설 사건 3명의 항소심 형량, 한덕수 파기환송심 첫 공판과 다음 기일, 윤석열·명태균 무상 여론조사 사건의 대법원 선고기일을 반영했습니다."],
