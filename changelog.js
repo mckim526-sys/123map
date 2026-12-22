@@ -1,6 +1,7 @@
 // Reader-facing record of what changed on the site. Add one plain-language line per published change
 // (newest first). The "recently checked trials" list below it is built automatically from lastChecked.
 const SITE_CHANGES = [
+  ["2026-12-22", "홍창식 1심 무죄와 김기현·이선애 항소심 구형, 관저 공사 부당개입 사건 3명의 항소심 첫 공판, 정보사 요원 명단 누설 사건 3명의 상고를 반영했습니다."],
   ["2026-12-21", "이종섭 호주대사 임명·출국 사건의 항소심 구형량과 2027년 1월 19일 선고 일정을 피고인 6명의 기록에 반영했습니다."],
   ["2026-12-18", "임성근의 국회 위증 사건 무죄 취지 파기환송과 김민정·염보현의 박정훈 구속영장 작성·감금 혐의 무죄 확정을 반영했습니다."],
   ["2026-12-17", "윤석열 체포영장 집행 방해 혐의로 기소된 의원 4명의 첫 공판과 공소장 변경, 다음 증인신문 기일을 반영했습니다."],
