@@ -1,6 +1,7 @@
 // Reader-facing record of what changed on the site. Add one plain-language line per published change
 // (newest first). The "recently checked trials" list below it is built automatically from lastChecked.
 const SITE_CHANGES = [
+  ["2026-12-24", "무상 여론조사 사건의 대법원 무죄 확정, 합참 지휘부와 양평고속도로 사건의 1심 선고, 통일교 정교유착 사건의 항소심 선고를 피고인 17명의 기록에 반영했습니다."],
   ["2026-12-23", "윤석열·명태균 무상 여론조사 사건의 12월 24일 상고심 선고 생중계 결정과 MBC 보도를 두 피고인 기록에 반영했습니다."],
   ["2026-12-22", "홍창식 1심 무죄와 김기현·이선애 항소심 구형, 관저 공사 부당개입 사건 3명의 항소심 첫 공판, 정보사 요원 명단 누설 사건 3명의 상고를 반영했습니다."],
   ["2026-12-21", "이종섭 호주대사 임명·출국 사건의 항소심 구형량과 2027년 1월 19일 선고 일정을 피고인 6명의 기록에 반영했습니다."],
