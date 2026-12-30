@@ -1,6 +1,7 @@
 // Reader-facing record of what changed on the site. Add one plain-language line per published change
 // (newest first). The "recently checked trials" list below it is built automatically from lastChecked.
 const SITE_CHANGES = [
+  ["2026-12-30", "계엄 정당화 메시지 사건에서 김태효 전 국가안보실 1차장에 대한 특검의 징역 12년 구형과 내년 1월 20일 1심 선고 일정을 반영했습니다."],
   ["2026-12-28", "동계 휴정기에 열리는 계엄 정당화 메시지·내란선전 등 사건의 공판과 군 지휘부 항소심 결심 일정을 반영했습니다."],
   ["2026-12-25", "무상 여론조사 사건 대법원과 양평고속도로 사건 1심의 무죄 판단 이유를 보강하고 두 사건의 MBC 후속 보도를 연결했습니다."],
   ["2026-12-24", "무상 여론조사 사건의 대법원 무죄 확정, 합참 지휘부와 양평고속도로 사건의 1심 선고, 통일교 정교유착 사건의 항소심 선고를 피고인 17명의 기록에 반영했습니다."],
