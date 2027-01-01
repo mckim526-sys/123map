@@ -1,6 +1,7 @@
 // Reader-facing record of what changed on the site. Add one plain-language line per published change
 // (newest first). The "recently checked trials" list below it is built automatically from lastChecked.
 const SITE_CHANGES = [
+  ["2027-01-01", "평양 무인기 사건의 대법원 2부 배당, 김명수·정진팔 1심 무죄에 대한 특검 항소, 조성현 대령의 선고 시각과 MBC 결심공판 보도를 반영했습니다."],
   ["2026-12-31", "조성현 대령 사건의 징역 7년 구형과 2027년 1월 28일 1심 선고 일정을 반영하고 첫 공판 MBC 보도를 연결했습니다."],
   ["2026-12-30", "계엄 정당화 메시지 사건에서 김태효 전 국가안보실 1차장에 대한 특검의 징역 12년 구형과 내년 1월 20일 1심 선고 일정을 반영했습니다."],
   ["2026-12-28", "동계 휴정기에 열리는 계엄 정당화 메시지·내란선전 등 사건의 공판과 군 지휘부 항소심 결심 일정을 반영했습니다."],
